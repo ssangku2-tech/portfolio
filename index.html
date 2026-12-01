@@ -189,6 +189,7 @@ body.ind-light .menu-item{color:#2A3142}
 .ind-stock-del:active{color:#E5384E}
 .ind-stock-price{margin-top:4px;margin-left:21px}
 .ind-stock-price .ind-price{font-size:15px}
+.ind-vol{font-size:11px;font-weight:600;color:#8A93A6;margin-left:8px;letter-spacing:0}
 .ind-trend{flex-shrink:0;padding:5px 9px;background:#F7F9FC;border-radius:9px}
 .ind-trend-title{font-size:9px;font-weight:700;color:#9AA3B5;margin-bottom:2px;text-align:center}
 .ind-trend-row{display:flex;align-items:center;gap:7px;padding:0}
@@ -529,7 +530,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.29</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.30</span>
     <div class="header-btns">
       <button class="icon-btn" onclick="toggleMenu()" title="메뉴">⋮</button>
       <button class="refresh-btn" onclick="refreshAll()">
@@ -2835,9 +2836,31 @@ function fillIndStockPrice(i, s) {
     const unit = isKRW ? '원' : '';
     const chgAbs = Math.abs(chg);
     const chgStr = isKRW ? Math.round(chgAbs).toLocaleString('ko-KR') : chgAbs.toLocaleString('en-US', {maximumFractionDigits: 2});
-    el.innerHTML = `<div class="ind-price">${r.price.toLocaleString('ko-KR')}${unit}</div>
+    const showVol = VOLUME_STOCKS.includes(s.code.replace(/\.(KS|KQ)$/i, ''));
+    el.innerHTML = `<div class="ind-price">${r.price.toLocaleString('ko-KR')}${unit}${showVol ? `<span class="ind-vol" id="ind-vol-${i}"></span>` : ''}</div>
       <div class="ind-chg ${cls(chg)}" style="margin-top:2px">${chg>=0?'▲':'▼'} ${chgStr} (${fmtPct(chgPct)})</div>`;
+    if (showVol) fetchKrVolume(s.code).then(v => {
+      const ve = document.getElementById(`ind-vol-${i}`);
+      if (ve && v != null) ve.textContent = `거래량 ${v.toLocaleString('ko-KR')}주`;
+    });
   });
+}
+
+// 당일 거래량을 표시할 종목 (국내 종목코드)
+const VOLUME_STOCKS = ['493330']; // 지에프아이
+
+// 국내 종목 당일 누적 거래량 — 네이버 실시간 시세를 Worker ?url= 프록시로 조회
+async function fetchKrVolume(code) {
+  if (!MY_WORKER_URL) return null;
+  try {
+    const krCode = String(code).replace(/\.(KS|KQ)$/i, '');
+    const api = `https://polling.finance.naver.com/api/realtime/domestic/stock/${encodeURIComponent(krCode)}`;
+    const r = await fetch(`${MY_WORKER_URL}/?url=${encodeURIComponent(api)}`, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return null;
+    const d = (await r.json()).datas?.[0];
+    const v = Number(String(d?.accumulatedTradingVolumeRaw ?? d?.accumulatedTradingVolume ?? '').replace(/,/g, ''));
+    return Number.isFinite(v) && d ? v : null;
+  } catch(e) { return null; }
 }
 
 // 조용한 갱신용: 목록은 그대로 두고 시세만 다시 불러옴
