@@ -52,6 +52,21 @@ function safeEqual(a, b) {
   return diff === 0 && a.length > 0;
 }
 
+// 채팅+(RCS) 카드 JSON({message:{generalPurposeCard:{content:{title,description}}}})이 그대로 오면 글만 꺼낸다
+function rcsCardText(o) {
+  const parts = [];
+  const walk = x => {
+    if (!x || typeof x !== 'object') return;
+    if (x.content && typeof x.content === 'object' && (x.content.title || x.content.description)) {
+      parts.push([x.content.title, x.content.description].filter(Boolean).join('\n'));
+      return;
+    }
+    Object.values(x).forEach(walk);
+  };
+  walk(o);
+  return parts.join('\n');
+}
+
 async function readBody(req) {
   const type = req.headers.get('Content-Type') || '';
   const raw = await req.text();
@@ -60,7 +75,7 @@ async function readBody(req) {
     try {
       const j = JSON.parse(raw);
       const arr = Array.isArray(j) ? j : Array.isArray(j.items) ? j.items : [j];
-      return arr.map(x => ({ text: String(x.text || ''), date: Number(x.date) || null }));
+      return arr.map(x => ({ text: String(x.text || rcsCardText(x) || ''), date: Number(x.date) || null }));
     } catch { /* 일반 텍스트로 처리 */ }
   }
   if (type.includes('form')) {
@@ -77,8 +92,9 @@ export default {
     if (url.pathname !== '/sms') return json(req, { error: 'not found' }, 404);
 
     // MacroDroid가 헤더를 못 넣는 경우를 위해 ?key= 도 허용
-    const key = req.headers.get('X-Inbox-Key') || url.searchParams.get('key');
-    if (!safeEqual(key, env.INBOX_KEY)) return json(req, { error: 'unauthorized' }, 401);
+    // 키 뒤에 다른 글자(예: 자동화 앱 변수 {sms_message})가 붙어 와도 앞의 키 부분만 비교
+    const key = ((req.headers.get('X-Inbox-Key') || url.searchParams.get('key') || '').match(/^[A-Za-z0-9_-]+/) || [''])[0];
+    if (!safeEqual(key, env.INBOX_KEY)) { console.log(`401 ${req.method} (키 불일치)`); return json(req, { error: 'unauthorized' }, 401); }
 
     if (req.method === 'POST') {
       const items = await readBody(req);
@@ -90,6 +106,7 @@ export default {
         await env.INBOX.put(id, JSON.stringify({ text: redact(it.text), date }), { expirationTtl: TTL_SECONDS });
         stored++;
       }
+      console.log(`POST 저장 ${stored}건 · 배당 문자 아님 ${ignored}건`);   // 내용은 남기지 않고 건수만
       return json(req, { ok: true, stored, ignored });
     }
 

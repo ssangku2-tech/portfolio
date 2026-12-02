@@ -539,7 +539,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.41</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.42</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -3655,7 +3655,15 @@ function importDividendSms(input, opts = {}) {
   const d = data.dividend;
   const blocks = Array.isArray(input) ? input : splitSmsBlocks(input);
   dvLastImport = { blocks, inbox: !!opts.inbox };
-  const parsed = blocks.map(parseDividendSms).filter(p => p && !p.ignored);
+  // 같은 문자가 두 번 들어오면(문자 트리거 + 알림 트리거 등) 한 번만 센다: 금액·종목·날짜가 같은 내용 기준
+  const seenSms = new Set();
+  const parsed = blocks.map(parseDividendSms).filter(p => p && !p.ignored).filter(p => {
+    const day = ((smsDateText(p.text).match(SMS_FULL_DATE) || []).slice(1).join('-'));   // 입금일까지 같아야 같은 문자
+    const k = p.amount ? [p.holding ? p.holding.id : p.sig || '', p.ym, p.amount, day].join('|') : null;
+    if (!k) return true;
+    if (seenSms.has(k)) return false;
+    seenSms.add(k); return true;
+  });
   // 같은 (종목, 월)이 한 번에 여러 건이면 합산
   const sums = new Map();
   const failed = [];

@@ -2,7 +2,7 @@
 // 이후 앱에서 배당 관리를 열면 비어 있는 달이 자동으로 채워진다.
 //
 // 준비: 휴대폰 개발자 옵션 → USB 디버깅 켜기, USB로 PC 연결, PC에 adb(Android platform-tools) 설치
-// 실행: node scripts/sms-backfill.mjs [--dry-run] [--days 400]
+// 실행: node scripts/sms-backfill.mjs [--dry-run] [--days 400] [--since 2026-10-01]
 //   INBOX_KEY 환경변수 또는 scripts/.inbox-key 파일에 수신함 키 (저장소에 올리지 않음)
 //
 // 문자는 PC 안에서 먼저 걸러서 배당·분배금 입금 안내만 보낸다. 나머지 문자는 어디에도 저장·전송하지 않는다.
@@ -17,6 +17,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
 const DAYS = Number(args[args.indexOf('--days') + 1]) || 400;
+const SINCE = args.includes('--since') ? Date.parse(args[args.indexOf('--since') + 1]) : null;
 const ADB = process.env.ADB || 'adb';
 
 const isDividendSms = t =>
@@ -50,6 +51,25 @@ function parseRows(out, cols) {
   return rows;
 }
 
+// RCS 카드 JSON → 사람이 보는 글 (제목 + 설명). JSON이 아니면 그대로
+function rcsText(body) {
+  if (!body || body === 'NULL') return '';
+  if (!/^\s*\{/.test(body)) return body;
+  try {
+    const parts = [];
+    const walk = o => {
+      if (!o || typeof o !== 'object') return;
+      if (o.content && typeof o.content === 'object' && (o.content.title || o.content.description)) {
+        parts.push([o.content.title, o.content.description].filter(Boolean).join('\n'));
+        return;
+      }
+      Object.values(o).forEach(walk);
+    };
+    walk(JSON.parse(body));
+    return parts.join('\n');
+  } catch { return ''; }
+}
+
 function readSms(since) {
   // 일반 문자
   const sms = parseRows(adb('shell', 'content', 'query', '--uri', 'content://sms/inbox', '--projection', 'date:body'), ['date', 'body'])
@@ -66,7 +86,16 @@ function readSms(since) {
   } catch (e) {
     console.warn('장문(MMS) 문자를 읽지 못함 — 일반 문자만 처리:', e.message.split('\n')[0]);
   }
-  return [...sms, ...mms].filter(m => m.date >= since && m.text);
+  // 채팅+(RCS) 메시지: 미래에셋 등은 2026년 10월부터 배당 안내를 일반 문자 대신 RCS 카드로 보낸다.
+  // 삼성 메시지의 content://im/chat 에 있고, 본문은 카드 JSON(content.title/description) 또는 일반 글
+  let rcs = [];
+  try {
+    const out = adb('shell', `content query --uri content://im/chat --projection date:body --where "date>${since}"`);
+    rcs = parseRows(out, ['date', 'body']).map(r => ({ date: Number(r.date), text: rcsText(r.body) }));
+  } catch (e) {
+    console.warn('채팅+(RCS) 메시지를 읽지 못함 — 일반 문자만 처리:', e.message.split('\n')[0]);
+  }
+  return [...sms, ...mms, ...rcs].filter(m => m.date >= since && m.text);
 }
 
 async function main() {
@@ -75,10 +104,10 @@ async function main() {
 
   try { adb('get-state'); } catch { throw new Error('휴대폰이 연결되지 않았습니다. USB 디버깅을 켜고 연결한 뒤, 휴대폰에 뜨는 "USB 디버깅 허용"을 눌러 주세요.'); }
 
-  const since = Date.now() - DAYS * 24 * 3600 * 1000;
+  const since = SINCE || Date.now() - DAYS * 24 * 3600 * 1000;
   const all = readSms(since);
   const picked = all.filter(m => isDividendSms(m.text)).sort((a, b) => a.date - b.date);
-  console.log(`최근 ${DAYS}일 문자 ${all.length}건 중 배당·분배금 입금 문자 ${picked.length}건`);
+  console.log(`${new Date(since).toLocaleDateString('ko-KR')} 이후 문자 ${all.length}건 중 배당·분배금 입금 문자 ${picked.length}건`);
   picked.forEach(m => console.log(` - ${new Date(m.date).toLocaleDateString('ko-KR')} ${m.text.replace(/\s+/g, ' ').slice(0, 70)}`));
   if (DRY || !picked.length) return;
 
