@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0B0F19">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -138,7 +138,12 @@ body.ind-light .bottom-nav{background:rgba(255,255,255,0.97);border-top:1px soli
 body.ind-light .bottom-nav-item{color:#A0A8BA}
 body.ind-light .bottom-nav-item.active{background:#FFEAD4;color:#E5780F}
 body.ind-light .menu-dropdown{background:#fff;border:1px solid #E4E9F2}
-body.ind-light .menu-item{color:#2A3142}
+body.ind-light .menu-item{color:#2A3142;border-bottom-color:#F0F3F8;font-weight:600}
+body.ind-light .menu-item:active{background:#F6F8FB}
+.menu-sub{display:block;font-size:11px;font-weight:600;color:#9AA3B5;margin-top:2px}
+.menu-sub.warn{color:#E5780F}
+.icon-btn{position:relative}
+.icon-btn.has-dot::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#FF8A1E;box-shadow:0 0 0 2px #fff}
 
 /* 주요 지표 카드 (라이트) */
 #view-indicators{padding:12px 12px calc(96px + env(safe-area-inset-bottom,0))}
@@ -505,9 +510,98 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .alloc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .alloc-name{color:#EDF0FF;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alloc-pct{color:#A4ADC9;font-weight:700;flex-shrink:0}
+
+/* ── 통일 디자인: 내 주식도 다른 탭과 같은 밝은 카드 테마 ───────────── */
+body.ind-light{color:#1A1F2E}
+body.ind-light .header{padding-bottom:0}
+body.ind-light .tabs{gap:2px;margin:0 -2px}
+body.ind-light .tab{color:#9AA3B5;font-size:14px;padding:10px 0 9px;border-bottom:2.5px solid transparent}
+body.ind-light .tab.active{color:#141A26;border-bottom-color:#FF8A1E;background:none}
+body.ind-light .summary{background:#fff;border:1px solid #EAEEF5;border-radius:18px;margin:10px 10px 0;padding:16px 16px 14px;box-shadow:0 2px 12px rgba(30,50,90,.05)}
+body.ind-light .summary-label{color:#8A93A8;font-weight:600}
+body.ind-light .summary-total{color:#141A26;font-size:28px;font-weight:800;letter-spacing:-0.8px;font-variant-numeric:tabular-nums}
+body.ind-light .summary-stat{background:#F6F8FB;border-radius:10px;padding:8px 8px}
+body.ind-light .summary-stat.narrow{flex:0.9}
+body.ind-light .summary-stat-value{font-size:13.5px}
+body.ind-light .daily-zone.wide{flex:1.7;padding-left:0}
+body.ind-light .daily-label{color:#6B7489;font-weight:700}
+body.ind-light .summary-stat-label{color:#9AA3B5;font-weight:600}
+body.ind-light .summary-stat-value{color:#1F2533;font-variant-numeric:tabular-nums}
+body.ind-light .qty-val,body.ind-light .cell-bot.qty-bot{color:#B5650A}
+body.ind-light .avg-val,body.ind-light .cell-bot.avg-bot{color:#2563EB}
+body.ind-light .list-title,body.ind-light .header-count{color:#A5ADBD}
+body.ind-light .stock-list-header{border-bottom:none;margin:12px 10px 2px;padding:4px 12px}
+body.ind-light .stock-list-header>div{color:#9AA3B5;font-size:11.5px;font-weight:700}
+body.ind-light .stock-list{padding:0 10px 70px}
+body.ind-light .stock-card{background:#fff;border:1px solid #EEF1F6;border-radius:14px;padding:11px 12px;margin-bottom:6px;box-shadow:0 1px 4px rgba(30,50,90,.035)}
+body.ind-light .stock-card:active{background:#F8FAFD}
+body.ind-light .cell-top{color:#1A1F2E;font-variant-numeric:tabular-nums}
+body.ind-light .cell-bot{color:#9AA3B5;font-variant-numeric:tabular-nums}
+body.ind-light .us-badge{color:#fff;background:#1F6FEB}
+body.ind-light .fx-note{color:#A5ADBD;margin:6px 12px 0}
+body.ind-light .loading-price{color:#A5ADBD}
+body.ind-light .watch-card{background:#fff;border:1px solid #EEF1F6;border-radius:14px;padding:11px 12px;margin-bottom:6px}
+body.ind-light .watch-info .watch-name,body.ind-light .watch-price{color:#1A1F2E}
+body.ind-light .watch-info .watch-code{color:#A5ADBD}
+body.ind-light .empty{color:#A5ADBD}
+body.ind-light .fab{background:#FF8A1E;box-shadow:0 6px 18px rgba(255,138,30,.35)}
+body.ind-light .daily-row{border-top:1px solid #F0F3F8;margin-top:12px;padding-top:10px}
+body.ind-light .daily-label,body.ind-light .cash-label,body.ind-light .cash-unit,body.ind-light .asset-label{color:#8A93A8}
+body.ind-light .detail-btn{background:#F0F3F9;color:#2563EB;flex-shrink:0;padding:3px 10px}
+body.ind-light .detail-btn:active{background:#E2E8F2}
+body.ind-light .back-btn{background:#1F6FEB}
+body.ind-light .cash-input{background:#F7F9FC;border:1px solid #E4E9F2;color:#1A1F2E}
+body.ind-light .cash-input:focus,body.ind-light .asset-memo:focus,body.ind-light .asset-amount:focus{border-color:#FF8A1E}
+body.ind-light .cash-save-btn,body.ind-light .asset-btn{background:#FFF1E3;color:#E5780F}
+body.ind-light .cash-save-btn:active,body.ind-light .asset-btn:active{background:#FFE3C7}
+body.ind-light .asset-memo,body.ind-light .asset-amount{background:#F7F9FC;border:1px solid #E4E9F2;color:#1A1F2E}
+body.ind-light .asset-btn.danger{background:transparent;color:#B0B8C8}
+body.ind-light .asset-add-btn{border-color:#C7D2E5;color:#7C8AA5}
+body.ind-light .asset-add-btn:active{background:#F2F5FA}
+body.ind-light .history-chart,body.ind-light .allocation-chart{border-top:1px solid #F0F3F8}
+body.ind-light .chart-title,body.ind-light .alloc-title{color:#8A93A8;font-weight:700}
+body.ind-light .chart-empty{background:#F7F9FC;color:#A5ADBD}
+body.ind-light .area-latest{color:#141A26}
+body.ind-light .area-latest-sub,body.ind-light .area-xdate,body.ind-light .bar-date,body.ind-light .area-mark-tag{color:#9AA3B5}
+body.ind-light .area-mark-amt{color:#1A1F2E;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(30,50,90,.14)}
+body.ind-light .area-dot{border-color:#fff}
+body.ind-light .area-dot.off{background:#F5A524;border-color:#fff}
+body.ind-light .bar-total-inline{color:#1A1F2E}
+body.ind-light .alloc-name{color:#1F2533}
+body.ind-light .alloc-pct{color:#8A93A8}
+/* 모달·버튼·토스트 */
+.modal-overlay{background:rgba(15,20,35,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+body.ind-light .modal{background:#fff;border-top:none;box-shadow:0 -8px 30px rgba(15,20,35,.12)}
+body.ind-light .modal h2{color:#141A26;letter-spacing:-0.3px}
+body.ind-light .modal-close{color:#B0B8C8}
+body.ind-light .check-label{color:#4A5468}
+body.ind-light .check-box{border-color:#C9D1E0;background:#fff}
+body.ind-light .check-box.checked{background:#FF8A1E;border-color:#FF8A1E}
+body.ind-light .form-group label{color:#6B7489;font-weight:600}
+body.ind-light .form-group input,body.ind-light .form-group select{background:#F7F9FC;border:1px solid #E4E9F2;color:#1A1F2E}
+body.ind-light .form-group input:focus,body.ind-light .form-group select:focus{border-color:#FF8A1E;background:#fff}
+body.ind-light .form-group select option{background:#fff}
+body.ind-light .form-hint{color:#9AA3B5}
+body.ind-light .btn-primary{background:#FF8A1E}
+body.ind-light .btn-primary:active{background:#F07A0E}
+body.ind-light .btn-danger{background:#FDECEE;color:#D93A4E;border:none}
+body.ind-light .btn-ghost{background:#F0F3F8;color:#6B7489}
+body.ind-light .dv-mon-chk{background:#F7F9FC;border:1px solid #E4E9F2;color:#8A93A8}
+body.ind-light .dv-mon-chk.on{background:#FF8A1E;border-color:#FF8A1E;color:#fff}
+body.ind-light .toast{background:#1F2533;color:#fff;box-shadow:0 6px 20px rgba(15,20,35,.2)}
+/* 주요 지표: 상태 배지는 신호등 색(좋음 초록·주의 주황·위험 빨강·중립 회색), 지표 선은 차분한 회색 */
+body.ind-light .pill{border-radius:7px;font-size:10px}
+body.ind-light .pill.pos{background:#E7F6EE;color:#12925A}
+body.ind-light .pill.neg{background:#FDECEE;color:#D93A4E}
+body.ind-light .pill.warn{background:#FFF2E2;color:#D9730D}
+body.ind-light .pill.neu,body.ind-light .pill.neg2{background:#F0F2F6;color:#8A93A8}
+.ind2-spark polyline{stroke:#7C8AA5}
+.ind2-spark polygon{fill:#7C8AA5}
+body.ind-light .ind-card-title{font-size:13px;color:#1F2533;font-weight:800;letter-spacing:-0.2px;margin-bottom:9px}
+body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 </style>
 </head>
-<body>
+<body class="ind-light">
 
 <!-- 잠금화면 -->
 <div class="lock-screen hidden" id="lock-screen">
@@ -547,7 +641,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.44</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.45</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -590,9 +684,9 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <!-- 메뉴 드롭다운 -->
 <div class="menu-dropdown" id="menu-dropdown" onclick="event.stopPropagation()">
-  <div class="menu-item" onclick="exportData()">📥 백업 (다운로드)</div>
-  <div class="menu-item" onclick="document.getElementById('import-file').click()">📤 복원 (파일 선택)</div>
-  <div class="menu-item" onclick="changePin()">🔒 비밀번호 변경</div>
+  <div class="menu-item" onclick="exportData()">백업 (다운로드)<span class="menu-sub" id="backup-age"></span></div>
+  <div class="menu-item" onclick="document.getElementById('import-file').click()">복원 (파일 선택)</div>
+  <div class="menu-item" onclick="changePin()">비밀번호 변경</div>
   <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
 </div>
 
@@ -1361,7 +1455,7 @@ function renderAllocationChart(stocks, cash = 0) {
 
   if (valued.length === 0 && cash <= 0) {
     return `<div class="allocation-chart">
-      <div class="alloc-title">📊 종목별 비중 (평가금액 기준)</div>
+      <div class="alloc-title">종목별 비중 (평가금액 기준)</div>
       <div class="chart-empty">시세 데이터가 없습니다</div>
     </div>`;
   }
@@ -1419,7 +1513,7 @@ function renderAllocationChart(stocks, cash = 0) {
   }).join('');
 
   return `<div class="allocation-chart">
-    <div class="alloc-title">📊 종목별 비중 (예수금 포함)</div>
+    <div class="alloc-title">종목별 비중 (예수금 포함)</div>
     <div class="alloc-content">
       <svg class="alloc-svg" viewBox="0 0 ${W} ${H}">${paths}</svg>
       <div class="alloc-legend">${legend}</div>
@@ -1545,7 +1639,7 @@ function renderHistoryChart() {
   const full = ensureBreakdown(data.history || []).map(adj);
   if (full.length < 2) {
     return `<div class="history-chart">
-      <div class="chart-title"><span>📊 변동 추이</span></div>
+      <div class="chart-title"><span>변동 추이</span></div>
       <div class="chart-empty">데이터를 모으는 중입니다<br>매일 앱을 열면 추이가 쌓입니다</div>
     </div>`;
   }
@@ -1631,7 +1725,7 @@ function renderHistoryChart() {
 
   return `<div class="history-chart">
     <div class="chart-title">
-      <span>📊 변동 추이 (${n}일) <span class="area-unit">단위: 억원</span></span>
+      <span>변동 추이 (${n}일) <span class="area-unit">단위: 억원</span></span>
       <span class="chart-chg ${cls(chg)}">${fmtEok(chg, true)} (${fmtPct(chgPct)})</span>
     </div>
     <div class="area-latest">${fmtEok(last)} <span class="area-latest-sub">현재 총자산</span></div>
@@ -1709,14 +1803,14 @@ function render() {
           <div class="daily-zone wide">
             ${dailyDetailMode
               ? `<button class="back-btn" onclick="toggleDailyDetail()">← 돌아가기</button>`
-              : `<span class="daily-label">📈 오늘 손익</span><button class="detail-btn" onclick="toggleDailyDetail()">세부 현황</button>`}
+              : `<span class="daily-label">오늘 손익</span><button class="detail-btn" onclick="toggleDailyDetail()">세부 현황</button>`}
           </div>
           <div class="daily-zone amt"><span class="daily-amt ${cls(dailyPnl)}">${fmtWon(dailyPnl)}</span></div>
           <div class="daily-zone narrow"><span class="daily-pct ${cls(dailyPct)}">${fmtPct(dailyPct)}</span></div>
         </div>
         <div class="cash-row">
-          <span class="cash-label">💰 2계좌 예수금</span>
-          <span style="flex:1;text-align:right;color:#FFD166;font-size:14px;font-weight:700">${totalCash.toLocaleString('ko-KR')}</span>
+          <span class="cash-label">2계좌 예수금</span>
+          <span style="flex:1;text-align:right;color:#1A1F2E;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">${totalCash.toLocaleString('ko-KR')}</span>
           <span class="cash-unit">원</span>
         </div>
       </div>`;
@@ -1736,7 +1830,7 @@ function render() {
         <div class="right">현재가</div>
       </div>`;
       const aggHasUS = aggStocks.some(s => isUSStock(s));
-      const fxNote = aggHasUS ? `<div class="fx-note">💱 미국주식 평가액은 USD ${Math.round(fxUsdKrw).toLocaleString('ko-KR')}원 환율 적용 (${fxDate||'전일'} 기준)</div>` : '';
+      const fxNote = aggHasUS ? `<div class="fx-note">미국주식 평가액은 USD ${Math.round(fxUsdKrw).toLocaleString('ko-KR')}원 환율 적용 (${fxDate||'전일'} 기준)</div>` : '';
       list.innerHTML = fxNote + aggHeaderHtml + aggStocks.map(s => renderStockCard(s, false, dailyDetailMode)).join('');
     }
 
@@ -1786,7 +1880,7 @@ function render() {
       <div class="summary" style="margin-top:66px">
         <div class="summary-label">총 자산</div>
         <div class="summary-total">${Math.round(grandTotal).toLocaleString('ko-KR')}원</div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1E2540">
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #F0F3F8">
           <div class="asset-rows-wrap">
             ${assetRows}
             <button class="asset-add-btn" onclick="addAsset()">＋ 추가</button>
@@ -1846,13 +1940,13 @@ function render() {
         <div class="daily-zone wide">
           ${dailyDetailMode
             ? `<button class="back-btn" onclick="toggleDailyDetail()">← 돌아가기</button>`
-            : `<span class="daily-label">📈 오늘 손익</span><button class="detail-btn" onclick="toggleDailyDetail()">세부 현황</button>`}
+            : `<span class="daily-label">오늘 손익</span><button class="detail-btn" onclick="toggleDailyDetail()">세부 현황</button>`}
         </div>
         <div class="daily-zone amt"><span class="daily-amt ${cls(dailyPnl)}">${fmtWon(dailyPnl)}</span></div>
         <div class="daily-zone narrow"><span class="daily-pct ${cls(dailyPct)}">${fmtPct(dailyPct)}</span></div>
       </div>
       <div class="cash-row">
-        <span class="cash-label">💰 예수금</span>
+        <span class="cash-label">예수금</span>
         <input class="cash-input" type="text" inputmode="numeric" id="cash-input" value="${accCash.toLocaleString('ko-KR')}" placeholder="0" oninput="formatCashInput(this)">
         <span class="cash-unit">원</span>
         <button class="cash-save-btn" onclick="saveCash()">저장</button>
@@ -1878,7 +1972,7 @@ function render() {
     <div class="right">현재가</div>
   </div>`;
   const accHasUS = sortedStocks.some(s => isUSStock(s));
-  const accFxNote = accHasUS ? `<div class="fx-note">💱 미국주식 평가액은 USD ${Math.round(fxUsdKrw).toLocaleString('ko-KR')}원 환율 적용 (${fxDate||'전일'} 기준)</div>` : '';
+  const accFxNote = accHasUS ? `<div class="fx-note">미국주식 평가액은 USD ${Math.round(fxUsdKrw).toLocaleString('ko-KR')}원 환율 적용 (${fxDate||'전일'} 기준)</div>` : '';
   list.innerHTML = accFxNote + headerHtml + sortedStocks.map(s => renderStockCard(s, true, dailyDetailMode)).join('');
 }
 
@@ -1962,7 +2056,21 @@ function exportData() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  localStorage.setItem(BACKUP_AT_KEY, String(Date.now()));
+  updateBackupAge();
   showToast('백업 파일이 다운로드되었습니다');
+}
+
+// 데이터는 이 폰 브라우저에만 있으므로, 마지막 백업이 오래되면 메뉴 버튼에 점을 띄워 알린다.
+const BACKUP_AT_KEY = 'app_last_backup_v1';
+function updateBackupAge() {
+  const at = +localStorage.getItem(BACKUP_AT_KEY) || 0;
+  const days = at ? Math.floor((Date.now() - at) / 86400000) : null;
+  const el = document.getElementById('backup-age');
+  if (el) el.textContent = days === null ? '아직 백업 없음' : days === 0 ? '오늘 백업함' : `마지막 백업 ${days}일 전`;
+  const stale = days === null || days >= 14;
+  if (el) el.classList.toggle('warn', stale);
+  document.querySelectorAll('.icon-btn').forEach(b => b.classList.toggle('has-dot', stale));
 }
 
 function importData(event) {
@@ -2022,6 +2130,7 @@ function importData(event) {
 
 function toggleMenu() {
   const m = document.getElementById('menu-dropdown');
+  updateBackupAge();
   m.classList.toggle('open');
 }
 
@@ -2085,11 +2194,11 @@ function switchMainView(view) {
   document.getElementById('stock-tabs').style.display = isStk ? 'flex' : 'none';
   document.getElementById('fab-btn').style.display = isStk ? 'flex' : 'none';
   document.getElementById('app-title').textContent =
-    isInd ? '📈 주요 지표 현황' : isDiv ? '💰 배당 관리' : '📊 내 주식 현황';
+    isInd ? '주요 지표' : isDiv ? '배당 관리' : '내 주식';
   document.getElementById('nav-indicators').classList.toggle('active', isInd);
   document.getElementById('nav-dividend').classList.toggle('active', isDiv);
   document.getElementById('nav-stocks').classList.toggle('active', isStk);
-  document.body.classList.toggle('ind-light', !isStk);  // 라이트 테마 (지표·배당)
+  document.body.classList.add('ind-light');  // 모든 화면을 같은 밝은 테마로 (예전에는 내 주식만 어두운 테마)
   window.scrollTo(0, 0);
   // 최초 진입이거나, 마지막 조회 후 IND_STALE_MS가 지났으면 재조회
   // (예전에는 indicatorsLoaded 가드 때문에 탭을 오가도 최초 1회 값이 그대로 남아 시세가 멈춰 보였음)
@@ -4425,6 +4534,7 @@ document.getElementById('lock-screen').classList.add('hidden');
 render();
 switchMainView('indicators');
 captureInboxKey();
+updateBackupAge();
 if (captureSharedSms()) switchMainView('dividend');  // 문자 공유로 열림 → 잠금 해제 후 배당 입금 기록
 
 // 첫 진입 시 새 버전 확인 (시세 조회와 겹치지 않게 잠시 뒤에)

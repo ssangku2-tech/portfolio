@@ -5,8 +5,8 @@
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B0F19",
+  "background_color": "#EDF1F7",
+  "theme_color": "#FFFFFF",
   "share_target": {
     "action": "./index.html",
     "method": "GET",
