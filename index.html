@@ -539,7 +539,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.40</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.41</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -3497,6 +3497,18 @@ const SMS_PENDING_KEY = 'pending_dividend_sms';
 let dvSmsLog = null;      // 마지막 가져오기 결과 (입금 기록 탭 상단에 표시)
 
 const smsNorm = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+// 종목명 비교용 정리: 문자의 정식 이름(삼성 KODEX 미국S&P500증권상장지수투자신탁[주식](H) ETF/상장클래스,
+// 현대자동차보통주, 에이치디현대중공업…)과 앱에 적은 줄임 이름(KODEX 미국S&P500(H), 현대차, HD현대중공업)이 같아지게
+const SMS_NAME_ALIAS = [['에이치디', 'hd'], ['에스케이', 'sk'], ['엘지', 'lg'], ['케이티앤지', 'kt&g'], ['케이티', 'kt'],
+  ['씨제이', 'cj'], ['지에스', 'gs'], ['케이비', 'kb'], ['엔에이치', 'nh'], ['현대자동차', '현대차'], ['삼성화재해상보험', '삼성화재'],
+  ['코덱스', 'kodex'], ['타이거', 'tiger'], ['플러스', 'plus'], ['에이스', 'ace'], ['라이즈', 'rise'], ['쏠', 'sol']];
+function smsCleanName(s) {
+  let t = String(s || '').toLowerCase();
+  SMS_NAME_ALIAS.forEach(([a, b]) => { t = t.split(a).join(b); });
+  t = t.replace(/(미래에셋|삼성|한화|kb|신한|키움|한국투자|한투|nh-?amundi|nh아문디|하나|교보|유리|흥국|대신|우리|iM|아이엠|타임폴리오|코람코|에셋플러스|트러스톤|마이다스)\s*(?=tiger|kodex|plus|ace|rise|sol|kiwoom|hanaro|kosef|arirang|timefolio|kbstar|koact|won|1q|bnk|파워|itf|마이다스)/gi, '')
+       .replace(/증권상장지수투자신탁|상장지수투자신탁|투자신탁|상장지수펀드|혼합자산|재간접형?|파생형|etf\s*\/?\s*상장클래스|상장클래스|\[주식\]|\(주식\)|\[채권\]|\(채권\)|\[주식-파생형\]|보통주/g, '');
+  return smsNorm(t);
+}
 function smsBigramSim(a, b) {
   a = smsNorm(a); b = smsNorm(b);
   if (a.length < 2 || b.length < 2) return 0;
@@ -3575,13 +3587,17 @@ function parseDividendSms(block) {
 
   // 종목: 종목코드(A458730) → 종목명 포함(가장 긴 것) → 유사도 0.6 이상
   const nb = smsNorm(block);
+  const nc = smsCleanName(block);   // 정식 이름의 군더더기를 뺀 본문
   const codes = (block.match(/(?:^|[^\d])A?(\d{6})(?!\d)/g) || []).map(c => c.replace(/\D/g, ''));
   let cands = hs.filter(h => h.code && codes.includes(String(h.code).replace(/\D/g, '').slice(0, 6)));
   if (!cands.length) {
-    cands = hs.filter(h => smsNorm(h.name).length >= 2 && nb.includes(smsNorm(h.name)));
+    // 이름이 본문에 들어 있으면 (정리 전·후 둘 다 확인) 가장 긴 이름 (KODEX 미국S&P500 vs …(H) 구분)
+    const nameIn = h => { const a = smsNorm(h.name), c = smsCleanName(h.name);
+      return (a.length >= 2 && nb.includes(a)) ? a.length : (c.length >= 2 && nc.includes(c)) ? c.length : 0; };
+    cands = hs.filter(h => nameIn(h) > 0);
     if (cands.length) {
-      const maxLen = Math.max(...cands.map(h => smsNorm(h.name).length));
-      cands = cands.filter(h => smsNorm(h.name).length === maxLen);
+      const maxLen = Math.max(...cands.map(nameIn));
+      cands = cands.filter(h => nameIn(h) === maxLen);
     }
   }
   if (!cands.length) {
@@ -3591,12 +3607,16 @@ function parseDividendSms(block) {
       if (s > best + 1e-9) { best = s; cands = [h]; }
       else if (Math.abs(s - best) < 1e-9 && s > 0 && !cands.includes(h)) cands.push(h);
     };
-    hs.forEach(h => nameLines.forEach(l => consider(h, smsBigramSim(h.name, l))));
-    hs.forEach(h => {   // 줄바꿈이 사라진 한 줄 문자도 잡도록 종목명 길이만큼 잘라 비교
-      const n = smsNorm(h.name);
-      for (let k = 0; k + n.length <= nb.length; k++) consider(h, smsBigramSim(n, nb.slice(k, k + n.length)));
+    // 문자의 종목명 자리(A123456 뒤 ~ 배당금/분배금 앞)도 후보 줄로
+    const codeName = (block.match(/A\d{6}\s+([^\n]+?)\s*(?:배당금|분배금|분배|배당)/) || [])[1];
+    if (codeName) nameLines.push(codeName);
+    hs.forEach(h => nameLines.forEach(l => consider(h, smsBigramSim(smsCleanName(h.name), smsCleanName(l)))));
+    hs.forEach(h => {   // 줄바꿈이 사라진 한 줄 문자도 잡도록 종목명 길이만큼 잘라 비교 (길이 ±2)
+      const n = smsCleanName(h.name);
+      for (let w = Math.max(2, n.length - 2); w <= n.length + 2; w++)
+        for (let k = 0; k + w <= nc.length; k++) consider(h, smsBigramSim(n, nc.slice(k, k + w)));
     });
-    if (best < 0.6) cands = [];
+    if (best < 0.5) cands = [];   // 이름이 조금 달라도(띄어쓰기·약칭·접미어) 비슷하면 맞춤
   }
   if (!cands.length) return { ...base, amount, ym, sig, reason: mapped ? '지정한 계좌에 이 종목이 없음' : '일치하는 종목 없음' };
 
