@@ -98,10 +98,9 @@ export default {
       let cursor;
       do {
         const list = await env.INBOX.list({ prefix: 'sms:', cursor });
-        for (const k of list.keys) {
-          const v = await env.INBOX.get(k.name);
-          if (v) out.push({ id: k.name, ...JSON.parse(v) });
-        }
+        // 한 건씩 기다리면 190건에 40초가 넘게 걸려 앱이 포기함 → 동시에 읽는다
+        const vals = await Promise.all(list.keys.map(k => env.INBOX.get(k.name)));
+        list.keys.forEach((k, i) => { if (vals[i]) out.push({ id: k.name, ...JSON.parse(vals[i]) }); });
         cursor = list.list_complete ? null : list.cursor;
       } while (cursor);
       return json(req, { items: out });
