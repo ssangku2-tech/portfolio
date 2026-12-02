@@ -20,8 +20,8 @@ const DAYS = Number(args[args.indexOf('--days') + 1]) || 400;
 const ADB = process.env.ADB || 'adb';
 
 const isDividendSms = t =>
-  /배당|분배/.test(t) &&
-  /(배당|분배)금?\s*(입금|지급)|(입금|지급)[^\n]{0,20}(배당|분배)|권리\s*입금/.test(t);
+  /배당|분배/.test(t) && /입금|지급/.test(t) && /\d[\d,]*\s*원/.test(t) &&
+  t.length < 1200 && !/시황|유의사항|리포트|NEWS/i.test(t);
 
 function adb(...a) {
   return execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });

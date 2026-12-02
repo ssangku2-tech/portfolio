@@ -5,7 +5,7 @@
 //
 // 개인정보 최소화:
 //  - 배당/분배 + 입금/지급 안내 문자만 저장 (그 외 문자는 저장하지 않고 버림)
-//  - 저장 전에 이름(고객님) 줄·계좌번호 줄·마스킹된 번호를 지움
+//  - 저장 전에 이름·상담 안내·링크 줄을 지움 (은행이 이미 가린 계좌번호는 계좌 구분용으로 남김)
 //  - 30일 뒤 자동 만료 (앱을 오래 안 열어도 남지 않음)
 //  - 모든 요청에 비밀 키 필요 (Worker 비밀값 INBOX_KEY)
 //
@@ -16,17 +16,16 @@ const MAX_TEXT = 2000;
 const ALLOWED_ORIGINS = ['https://ssangku2-tech.github.io', 'http://localhost:8765'];
 
 const isDividendSms = t =>
-  /배당|분배/.test(t) &&
-  /(배당|분배)금?\s*(입금|지급)|(입금|지급)[^\n]{0,20}(배당|분배)|권리\s*입금/.test(t);
+  /배당|분배/.test(t) && /입금|지급/.test(t) && /\d[\d,]*\s*원/.test(t) &&
+  t.length < 1200 && !/시황|유의사항|리포트|NEWS/i.test(t);
 
 function redact(text) {
   return String(text)
     .split(/\r?\n/)
-    // 계좌 줄은 번호 없이 유형(IRP·ISA·연금)만 남김 — 같은 종목이 여러 계좌에 있을 때 구분용
-    .map(l => (/계좌/.test(l) ? (l.match(/IRP|ISA|연금저축|퇴직연금|연금/gi) || []).join(' ') : l))
-    .filter(l => l.trim() && !/고객님|☎|문의|상담/.test(l))
-    .map(l => l.replace(/\d[\d-]*\*{2,}[\d*-]*/g, '***'))
-    .join('\n')
+    // 이름은 지움 (최지윤 고객님 / 이*구님 → 고객님). 은행이 이미 가린 계좌번호는 계좌 구분용으로 남김
+    .map(l => l.replace(/[가-힣*]{2,4}\s*(고객)?님/g, "고객님"))
+    .filter(l => l.trim() && !/☎|문의|상담|수신거부|http/.test(l))
+    .join("\n")
     .trim()
     .slice(0, MAX_TEXT);
 }
