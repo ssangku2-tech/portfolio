@@ -247,14 +247,6 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .dv-subtab.active{background:#FF8A1E;border-color:#FF8A1E;color:#fff}
 
 /* 히어로 요약 */
-.dv-hero{background:linear-gradient(135deg,#FF8A1E 0%,#FF6B4A 100%);border-radius:16px;max-width:480px;margin:0 auto 9px;padding:15px 16px 14px;color:#fff;box-shadow:0 4px 14px rgba(255,120,40,0.22)}
-.dv-hero-label{font-size:11.5px;font-weight:700;opacity:.86}
-.dv-hero-amt{font-size:27px;font-weight:800;letter-spacing:-0.6px;margin-top:2px;font-variant-numeric:tabular-nums}
-.dv-hero-sub{font-size:11.5px;font-weight:600;opacity:.9;margin-top:3px}
-.dv-hero-grid{display:flex;gap:7px;margin-top:12px}
-.dv-hero-cell{flex:1;background:rgba(255,255,255,0.17);border-radius:10px;padding:7px 8px;min-width:0}
-.dv-hero-cell .k{font-size:10px;font-weight:700;opacity:.86;white-space:nowrap}
-.dv-hero-cell .v{font-size:14px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 
 /* 문자로 입금 기록 가져오기 */
 .dv-sms-bar{display:flex;flex-direction:column;gap:6px}
@@ -276,23 +268,12 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .dv-mlabel{font-size:9.5px;font-weight:700;color:#9AA3B5;margin-top:4px;line-height:1}
 .dv-mcol.now .dv-mlabel{color:#E5780F}
 /* 실제 입금 막대는 이번 달 강조(.now)보다 우선해야 예상/실제 색 구분이 유지된다 */
-.dv-mbar.actual, .dv-mcol.now .dv-mbar.actual{background:#3DA5FF}
 .dv-mbar-wrap{width:100%;max-width:22px;display:flex;align-items:flex-end;justify-content:center;gap:2px}
 .dv-mbar.half{max-width:10px}
 
 /* 토글 */
-.dv-toggle{display:flex;gap:0;background:#F0F3F8;border-radius:8px;padding:2px}
-.dv-toggle button{background:none;border:none;color:#8A93A8;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap}
-.dv-toggle button.on{background:#fff;color:#E5780F;box-shadow:0 1px 3px rgba(30,50,90,.1)}
 
 /* 표 */
-.dv-table{width:100%;border-collapse:collapse;font-size:11.5px}
-.dv-table th{font-size:10px;font-weight:700;color:#9AA3B5;text-align:right;padding:5px 4px;border-bottom:1px solid #EAEEF5;white-space:nowrap}
-.dv-table th:first-child{text-align:left}
-.dv-table td{padding:7px 4px;text-align:right;border-bottom:1px solid #F5F7FB;color:#3A4254;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dv-table td:first-child{text-align:left;color:#1F2533}
-.dv-table tr:last-child td{border-bottom:none}
-.dv-table .sub{font-size:10px;color:#9AA3B5;font-weight:600}
 
 /* 안정자산 게이지 */
 .dv-gauge{height:12px;background:#F0F3F8;border-radius:6px;overflow:hidden;position:relative;margin-top:7px}
@@ -317,34 +298,64 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .dv-alloc-item .pc{color:#8A93B8;font-variant-numeric:tabular-nums}
 
 /* 계좌 그룹 / 종목 행 */
-.dv-acc-head{display:flex;align-items:center;gap:7px;padding:10px 14px 8px;background:#F7F9FC;border-bottom:1px solid #EAEEF5}
-.dv-acc-name{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px}
 .dv-badge{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap}
 .dv-badge.pension{background:#EAF4FF;color:#1F6FEB}
 .dv-badge.isa{background:#EAF9F1;color:#128A5B}
 .dv-badge.normal{background:#F3F0FF;color:#7C3AED}
-.dv-acc-sum{margin-left:auto;text-align:right;font-size:11px;font-weight:700;color:#8A93B8;white-space:nowrap}
-.dv-acc-sum b{display:block;font-size:12.5px;color:#E5780F;font-variant-numeric:tabular-nums}
+
+
+/* 배당 관리 — 심플 카드 */
+.dv-hero{background:#FFFFFF;border:1px solid #EAEEF5;border-radius:18px;max-width:480px;margin:0 auto 10px;padding:18px 18px 16px;box-shadow:0 2px 12px rgba(30,50,90,0.05)}
+.dv-hero-label{font-size:12px;font-weight:700;color:#8A93A8;display:flex;align-items:center;gap:6px}
+.dv-chip{font-size:10px;font-weight:700;color:#E5780F;background:#FFF1E3;border-radius:6px;padding:1px 6px}
+.dv-hero-amt{font-size:30px;font-weight:800;color:#141A26;letter-spacing:-0.8px;margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.15}
+.dv-hero-amt small{font-size:17px;font-weight:700;margin-left:2px;color:#3A4254}
+.dv-hero-sub{font-size:12px;font-weight:600;color:#8A93A8;margin-top:4px}
+.dv-hero-note{font-size:10.5px;color:#A5ADBD;margin-top:10px;line-height:1.45}
+.dv-stats{display:flex;margin-top:14px;padding-top:12px;border-top:1px solid #F0F3F8}
+.dv-stats>div{flex:1;min-width:0;padding:0 2px}
+.dv-stats>div+div{border-left:1px solid #F0F3F8;padding-left:10px}
+.dv-stats span{display:block;font-size:10.5px;font-weight:600;color:#9AA3B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-stats b{display:block;font-size:15px;font-weight:800;color:#1F2533;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dv-card-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:#1F2533;margin:2px 0 10px;letter-spacing:-0.2px}
+.dv-muted{font-size:11px;font-weight:600;color:#A5ADBD}
+.dv-warn{color:#E5780F;font-weight:700}
+.dv-legend{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:#9AA3B5}
+.dv-legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-left:4px}
+.dv-legend i.act{background:#FF8A1E}.dv-legend i.exp{background:#FFD9B3}
+.dv-mcol .dv-mbar.act{background:#FF8A1E}.dv-mcol .dv-mbar.exp{background:#FFD9B3}
+.dv-line{position:relative;display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F2F4F9}
+.dv-line:last-child{border-bottom:none}
+.dv-line[onclick]{cursor:pointer}
+.dv-line-l{flex:1;min-width:0}
+.dv-line-l b,.dv-line-r b{display:block;font-size:13px;font-weight:700;color:#1F2533;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dv-line-l span,.dv-line-r span{display:block;font-size:11px;font-weight:600;color:#9AA3B5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-line-r{text-align:right;flex-shrink:0}
+.dv-share{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
+.dv-share i{display:block;height:100%;background:#FF8A1E;opacity:.55;border-radius:1px}
+.dv-rank{width:20px;height:20px;border-radius:6px;background:#F3F5F9;color:#8A93A8;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dv-acc-head{display:flex;align-items:center;gap:8px;padding:13px 14px 11px;border-bottom:1px solid #F0F3F8}
+.dv-acc-title{flex:1;min-width:0}
+.dv-acc-name{display:block;font-size:14px;font-weight:800;color:#141A26;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-acc-meta{display:block;font-size:11px;font-weight:600;color:#9AA3B5;margin-top:2px}
+.dv-acc-sum{text-align:right;flex-shrink:0}
+.dv-acc-sum b{display:block;font-size:13.5px;font-weight:800;color:#E5780F;font-variant-numeric:tabular-nums}
+.dv-acc-sum span{display:block;font-size:11px;font-weight:600;color:#9AA3B5;margin-top:2px}
 .dv-icon-btn{background:#EEF3FB;border:1px solid #D5E2F5;color:#2563EB;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0}
-.dv-icon-btn:active{background:#DCE8FA}
-.dv-icon-btn.plain{background:transparent;border-color:transparent;color:#9AA3B5;padding:3px 5px;font-size:15px}
-
-.dv-row{padding:9px 14px;border-bottom:1px solid #F2F4F9;cursor:pointer}
-.dv-row:last-child{border-bottom:none}
+.dv-icon-btn.plain{background:transparent;border-color:transparent;color:#B0B8C8;padding:3px 2px 3px 4px;font-size:16px}
+.dv-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #F4F6FA;cursor:pointer}
 .dv-row:active{background:#FAFBFD}
-.dv-row-top{display:flex;align-items:baseline;gap:7px}
-.dv-row-name{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dv-row-code{font-size:10px;font-weight:600;color:#A5ADBD;flex-shrink:0}
-.dv-row-yield{margin-left:auto;font-size:13px;font-weight:800;color:#E5780F;flex-shrink:0;font-variant-numeric:tabular-nums}
-.dv-row-mid{display:flex;gap:8px;margin-top:4px;font-size:10px;color:#8A93B8;font-weight:600;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.dv-row-mid::-webkit-scrollbar{display:none}
-.dv-row-mid span{flex-shrink:0;white-space:nowrap}
-.dv-row-mid b{color:#3A4254;font-weight:700;font-variant-numeric:tabular-nums}
-.dv-row-bot{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap}
-.dv-mon{font-size:9px;font-weight:700;color:#A5ADBD;background:#F2F4F9;border-radius:4px;padding:1.5px 5px;line-height:1.4}
-.dv-mon.hit{background:#FFEAD4;color:#E5780F}
-.dv-row-div{margin-left:auto;font-size:11.5px;font-weight:800;color:#128A5B;white-space:nowrap;font-variant-numeric:tabular-nums}
-
+.dv-row-main{flex:1;min-width:0}
+.dv-row-name{font-size:13.5px;font-weight:700;color:#1F2533;letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-row-sub{font-size:11px;font-weight:600;color:#9AA3B5;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dv-row-side{text-align:right;flex-shrink:0}
+.dv-row-amt{font-size:13.5px;font-weight:800;color:#1F2533;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dv-row-add{display:block;width:100%;background:none;border:none;color:#8A93A8;font-size:12px;font-weight:700;padding:11px;cursor:pointer;font-family:inherit}
+.dv-row-add:active{background:#FAFBFD}
+.dv-empty.small{padding:16px 14px}
+.dv-mon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.dv-mon-chk{background:#0B0F19;border:1px solid #2A3360;color:#8A93B8;border-radius:7px;padding:8px 0;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center}
+.dv-mon-chk.on{background:#4D9FFF;border-color:#4D9FFF;color:#fff}
 .dv-add-wide{display:block;width:100%;max-width:480px;margin:0 auto 9px;background:transparent;border:1px dashed #C7D2E5;color:#7C8AA5;border-radius:12px;padding:11px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
 .dv-add-wide:active{background:#F2F5FA}
 .dv-empty{text-align:center;color:#A5ADBD;font-size:12px;padding:26px 14px;line-height:1.6}
@@ -362,9 +373,6 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .dv-ym-label{flex:1;text-align:center;font-size:13.5px;font-weight:800;color:#1F2533}
 
 /* 모달 - 지급월 체크 */
-.dv-mon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.dv-mon-chk{background:#0B0F19;border:1px solid #2A3360;color:#8A93B8;border-radius:7px;padding:8px 0;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center}
-.dv-mon-chk.on{background:#4D9FFF;border-color:#4D9FFF;color:#fff}
 
 /* Modal overlay */
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:flex-end;justify-content:center}
@@ -539,7 +547,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.43</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.44</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -765,7 +773,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>1회 주당 배당금 (세전)</label>
+        <label>1회 주당 배당금 (세전, 선택)</label>
         <input type="number" id="ds-dps" placeholder="0" min="0" step="any">
       </div>
       <div class="form-group">
@@ -778,7 +786,8 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
         </select>
       </div>
     </div>
-    <div class="form-group">
+    <div class="form-hint" style="margin-top:-4px">비워 두면 실제 입금 기록(최근 3회 평균)으로 예상 배당을 자동 계산합니다</div>
+    <div class="form-group" style="margin-top:12px">
       <label>지급월 (직접 수정 가능)</label>
       <div class="dv-mon-grid" id="ds-months"></div>
     </div>
@@ -3055,7 +3064,6 @@ function deleteIndStock(i) {
 
 // ── 배당 관리 ─────────────────────────────────────────────────
 let dvTab = 'summary';        // 'summary' | 'holdings' | 'payouts'
-let dvNetMode = true;         // true = 세후 기준 표시
 let dvPayYm = null;           // 입금 기록에서 보고 있는 년월 (YYYY-MM)
 let editingDvAcc = null;      // 수정 중인 배당 계좌 id
 let editingDvStock = null;    // 수정 중인 배당 종목 id
@@ -3078,9 +3086,33 @@ function dvTaxRate(h) {
 }
 function dvMarketValue(h) { return (h.currentPrice || h.avgPrice || 0) * (h.qty || 0) * dvFx(h); }
 function dvCostValue(h) { return (h.avgPrice || 0) * (h.qty || 0) * dvFx(h); }
-function dvPerPayout(h) { return (h.divPerShare || 0) * (h.qty || 0) * dvFx(h); }   // 1회 지급액(원)
-function dvAnnualGross(h) { return dvPerPayout(h) * (h.months || []).length; }
-function dvAnnualNet(h) { return dvAnnualGross(h) * (1 - dvTaxRate(h) / 100); }
+function dvPerPayout(h) { return (h.divPerShare || 0) * (h.qty || 0) * dvFx(h); }   // 1회 지급액(원, 세전) — 1주당 배당금 입력 기준
+
+// 1주당 배당금을 넣지 않은 종목은 실제 입금 기록(세후)으로 1회 지급액을 추정한다.
+// 최근 12개월 안의 마지막 3회 평균 → 입력 없이도 요약·예상이 채워진다.
+function dvIsEstimated(h) { return !(h.divPerShare > 0); }
+function dvRecentPays(h) {
+  const from = ymShift(ymNow(), -12);
+  return data.dividend.payouts.filter(p => p.holdingId === h.id && p.ym > from && p.amount > 0)
+    .sort((a, b) => a.ym.localeCompare(b.ym));
+}
+// 지급월: 종목에 정해 둔 달, 없으면 최근 12개월에 실제로 받은 달
+function dvMonthsOf(h) {
+  if ((h.months || []).length) return h.months;
+  return [...new Set(dvRecentPays(h).map(p => ymMonth(p.ym)))].sort((a, b) => a - b);
+}
+function dvPerPayoutNet(h) {
+  if (!dvIsEstimated(h)) return dvPerPayout(h) * (1 - dvTaxRate(h) / 100);
+  const last = dvRecentPays(h).slice(-3);
+  return last.length ? last.reduce((s, p) => s + p.amount, 0) / last.length : 0;
+}
+function dvPerPayoutGross(h) {
+  if (!dvIsEstimated(h)) return dvPerPayout(h);
+  const r = dvTaxRate(h);
+  return r < 100 ? dvPerPayoutNet(h) / (1 - r / 100) : 0;
+}
+function dvAnnualGross(h) { return dvPerPayoutGross(h) * dvMonthsOf(h).length; }
+function dvAnnualNet(h) { return dvPerPayoutNet(h) * dvMonthsOf(h).length; }
 function dvYieldCurrent(h) { const v = dvMarketValue(h); return v > 0 ? dvAnnualGross(h) / v * 100 : 0; }
 function dvYieldOnCost(h) { const c = dvCostValue(h); return c > 0 ? dvAnnualGross(h) / c * 100 : 0; }
 
@@ -3093,16 +3125,12 @@ function dvTotals() {
     byType: {}, byClass: {}, stable: 0
   };
   data.dividend.holdings.forEach(h => {
-    const v = dvMarketValue(h), g = dvAnnualGross(h), rate = dvTaxRate(h);
-    const n = g * (1 - rate / 100);
+    const v = dvMarketValue(h), g = dvAnnualGross(h), n = dvAnnualNet(h);
     t.value += v; t.cost += dvCostValue(h);
     t.gross += g; t.net += n; t.tax += g - n;
-    const per = dvPerPayout(h);
-    (h.months || []).forEach(m => {
-      if (m >= 1 && m <= 12) {
-        t.monthsGross[m-1] += per;
-        t.monthsNet[m-1] += per * (1 - rate / 100);
-      }
+    const perG = dvPerPayoutGross(h), perN = dvPerPayoutNet(h);
+    dvMonthsOf(h).forEach(m => {
+      if (m >= 1 && m <= 12) { t.monthsGross[m-1] += perG; t.monthsNet[m-1] += perN; }
     });
     const acc = dvAccOf(h);
     const type = acc ? acc.type : 'normal';
@@ -3155,8 +3183,7 @@ function dvActualOf(ym) {
 // 해당 월의 예상 배당(세후) 합계
 function dvExpectedOf(ym) {
   const m = ymMonth(ym);
-  return data.dividend.holdings.reduce((s, h) =>
-    s + ((h.months || []).includes(m) ? dvPerPayout(h) * (1 - dvTaxRate(h) / 100) : 0), 0);
+  return data.dividend.holdings.reduce((s, h) => s + (dvMonthsOf(h).includes(m) ? dvPerPayoutNet(h) : 0), 0);
 }
 
 // ── 렌더 ──
@@ -3180,78 +3207,82 @@ function switchDvTab(tab) {
   renderDividend();
   window.scrollTo(0, 0);
 }
-function toggleDvNet(v) { dvNetMode = v; renderDividend(); }
 
 function renderDivSummary() {
   const d = data.dividend;
   if (d.holdings.length === 0) {
     return `<div class="ind-panel"><div class="ind-card">
-      <div class="dv-empty">아직 배당 종목이 없습니다.<br>아래 <b>종목</b> 탭에서 계좌와 종목을 추가하세요.</div>
+      <div class="dv-empty">아직 배당 종목이 없습니다.<br><b>종목</b> 탭에서 계좌와 종목을 추가하세요.</div>
     </div></div>`;
   }
   const t = dvTotals();
-  const avgYield = t.value > 0 ? t.gross / t.value * 100 : 0;
-  const yoc = t.cost > 0 ? t.gross / t.cost * 100 : 0;
-  const shown = dvNetMode ? t.net : t.gross;
-  const months = dvNetMode ? t.monthsNet : t.monthsGross;
+  const year = new Date().getFullYear();
+  const nowM = new Date().getMonth() + 1;
+  const last12 = dvRecentYms(12).reduce((s, ym) => s + dvActualOf(ym), 0);
+  const ytd = d.payouts.filter(p => p.ym.startsWith(year + '-')).reduce((s, p) => s + (p.amount || 0), 0);
+  const yieldPct = t.value > 0 ? t.gross / t.value * 100 : 0;
+  const estN = d.holdings.filter(h => dvIsEstimated(h) && dvPerPayoutNet(h) > 0).length;
 
-  // 히어로
   const hero = `<div class="dv-hero">
-    <div class="dv-hero-label">연간 예상 배당 (${dvNetMode ? '세후' : '세전'})</div>
-    <div class="dv-hero-amt">${fmtPlain(shown)}원</div>
-    <div class="dv-hero-sub">월평균 ${fmtPlain(shown/12)}원 · 예상 세액 연 ${fmtPlain(t.tax)}원</div>
-    <div class="dv-hero-grid">
-      <div class="dv-hero-cell"><div class="k">총 평가액</div><div class="v">${dvShort(t.value)}원</div></div>
-      <div class="dv-hero-cell"><div class="k">시가배당률</div><div class="v">${avgYield.toFixed(2)}%</div></div>
-      <div class="dv-hero-cell"><div class="k">매입가 대비</div><div class="v">${yoc.toFixed(2)}%</div></div>
+    <div class="dv-hero-label">연간 예상 배당 <span class="dv-chip">세후</span></div>
+    <div class="dv-hero-amt">${fmtPlain(t.net)}<small>원</small></div>
+    <div class="dv-hero-sub">월 평균 ${fmtPlain(t.net / 12)}원${t.tax > 0 ? ` · 세금 연 ${fmtPlain(t.tax)}원` : ''}</div>
+    <div class="dv-stats">
+      <div><span>최근 12개월 실수령</span><b>${dvShort(last12) || 0}원</b></div>
+      <div><span>${year}년 누적</span><b>${dvShort(ytd) || 0}원</b></div>
+      <div><span>배당률</span><b>${yieldPct.toFixed(1)}%</b></div>
     </div>
+    ${estN ? `<div class="dv-hero-note">1주당 배당금을 넣지 않은 ${estN}개 종목은 최근 실수령액으로 계산했습니다</div>` : ''}
   </div>`;
 
-  // 월별 막대
-  const nowM = new Date().getMonth();
-  const max = Math.max(...months, 1);
-  const bars = months.map((v, i) => {
-    const hgt = v > 0 ? Math.max(3, Math.round(v / max * 70)) : 2;
-    return `<div class="dv-mcol ${i===nowM?'now':''}">
-      <div class="dv-mval">${dvShort(v)}</div>
-      <div class="dv-mbar" style="height:${hgt}px"></div>
-      <div class="dv-mlabel">${i+1}</div>
-    </div>`;
-  }).join('');
+  // 올해 1~12월: 지난달까지는 실수령, 이번 달은 실수령(없으면 예상), 앞으로는 예상
+  const cols = Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1, ym = `${year}-${String(m).padStart(2, '0')}`;
+    const act = dvActualOf(ym), exp = dvExpectedOf(ym);
+    const kind = m < nowM ? 'act' : m === nowM ? (act > 0 ? 'act now' : 'exp now') : 'exp';
+    return { m, v: m < nowM ? act : m === nowM ? (act || exp) : exp, kind };
+  });
+  const max = Math.max(...cols.map(c => c.v), 1);
+  const bars = cols.map(c => `<div class="dv-mcol ${c.kind.includes('now') ? 'now' : ''}">
+      <div class="dv-mval">${dvShort(c.v)}</div>
+      <div class="dv-mbar ${c.kind}" style="height:${c.v > 0 ? Math.max(3, Math.round(c.v / max * 76)) : 2}px"></div>
+      <div class="dv-mlabel">${c.m}</div>
+    </div>`).join('');
   const monthCard = `<div class="ind-panel"><div class="ind-card">
-    <div class="ind-card-title"><span>📅 월별 예상 배당</span>
-      <span class="dv-toggle">
-        <button class="${dvNetMode?'':'on'}" onclick="toggleDvNet(false)">세전</button>
-        <button class="${dvNetMode?'on':''}" onclick="toggleDvNet(true)">세후</button>
-      </span>
-    </div>
+    <div class="dv-card-head"><span>${year}년 월별 배당</span>
+      <span class="dv-legend"><i class="act"></i>실수령 <i class="exp"></i>예상</span></div>
     <div class="dv-months">${bars}</div>
-    <div class="ind-issue">이번 달(${nowM+1}월) 예상 ${fmtPlain(months[nowM])}원 · 배당 있는 달 ${months.filter(v=>v>0).length}개월 · 단위 만/억원</div>
   </div></div>`;
 
-  // 계좌 유형별
-  const typeOrder = ['pension','isa','normal'].filter(k => t.byType[k]);
-  const typeRows = typeOrder.map(k => {
-    const r = t.byType[k];
-    const share = t.value > 0 ? r.value / t.value * 100 : 0;
-    return `<tr>
-      <td><span class="dv-badge ${k}">${ACC_TYPE_LABEL[k]}</span></td>
-      <td>${dvShort(r.value)}<div class="sub">${share.toFixed(1)}%</div></td>
-      <td>${fmtPlain(r.gross)}</td>
-      <td class="neg">${r.tax > 0 ? '-' + fmtPlain(r.tax) : '0'}</td>
-      <td><b>${fmtPlain(r.net)}</b></td>
-    </tr>`;
-  }).join('');
-  const typeCard = `<div class="ind-panel"><div class="ind-card">
-    <div class="ind-card-title"><span>🏛 계좌 유형별 배당·세금</span><span class="ind-tag">연 기준</span></div>
-    <table class="dv-table">
-      <thead><tr><th>유형</th><th>평가액</th><th>세전 배당</th><th>예상 세액</th><th>세후</th></tr></thead>
-      <tbody>${typeRows}</tbody>
-    </table>
-    <div class="ind-issue">세액은 근사치입니다. 미국 배당은 계좌 유형과 무관하게 현지 원천징수 ${US_WITHHOLDING}%가 먼저 적용됩니다.</div>
-  </div></div>`;
+  // 계좌별: 연 배당(세후)과 비중
+  const accRows = d.accounts.map(acc => {
+    const hs = d.holdings.filter(h => h.accountId === acc.id);
+    return { acc, net: hs.reduce((s, h) => s + dvAnnualNet(h), 0), value: hs.reduce((s, h) => s + dvMarketValue(h), 0) };
+  }).filter(r => r.net > 0 || r.value > 0).sort((a, b) => b.net - a.net);
+  const accCard = accRows.length ? `<div class="ind-panel"><div class="ind-card">
+    <div class="dv-card-head"><span>계좌별</span><span class="dv-muted">연 배당 · 세후</span></div>
+    ${accRows.map(r => `<div class="dv-line">
+      <div class="dv-line-l"><b>${esc(r.acc.name)}</b><span>${ACC_TYPE_LABEL[r.acc.type] || ''} · 평가 ${dvShort(r.value)}원</span></div>
+      <div class="dv-line-r"><b>${dvShort(r.net) || 0}원</b><span>${t.net > 0 ? (r.net / t.net * 100).toFixed(0) : 0}%</span></div>
+      <div class="dv-share"><i style="width:${t.net > 0 ? (r.net / t.net * 100).toFixed(1) : 0}%"></i></div>
+    </div>`).join('')}
+  </div></div>` : '';
 
-  return hero + monthCard + typeCard + renderDivAllocCard(t);
+  // 배당을 많이 주는 종목 TOP 5
+  const top = d.holdings.map(h => ({ h, net: dvAnnualNet(h) })).filter(x => x.net > 0)
+    .sort((a, b) => b.net - a.net).slice(0, 5);
+  const topCard = top.length ? `<div class="ind-panel"><div class="ind-card">
+    <div class="dv-card-head"><span>배당 많은 종목</span><span class="dv-muted">연 배당 · 배당률</span></div>
+    ${top.map((x, i) => `<div class="dv-line" onclick="openDvStockModal('${x.h.id}')">
+      <div class="dv-rank">${i + 1}</div>
+      <div class="dv-line-l"><b>${esc(x.h.name)}</b><span>${esc((dvAccOf(x.h) || {}).name || '')}</span></div>
+      <div class="dv-line-r"><b>${dvShort(x.net)}원</b><span>${dvYieldCurrent(x.h).toFixed(1)}%</span></div>
+    </div>`).join('')}
+  </div></div>` : '';
+
+  // 자산군이 둘 이상일 때만 배분 카드
+  const alloc = Object.keys(t.byClass).filter(k => t.byClass[k] > 0).length > 1 ? renderDivAllocCard(t) : '';
+  return hero + monthCard + accCard + topCard + alloc;
 }
 
 // 자산군 도넛 + 안정자산 목표 게이지 + 리밸런싱 제안
@@ -3323,6 +3354,11 @@ function renderDivAllocCard(t) {
   </div></div>`;
 }
 
+function dvFreqLabel(h) {
+  const n = dvMonthsOf(h).length;
+  return n === 12 ? '매월' : n === 4 ? '분기' : n === 2 ? '반기' : n === 1 ? '연 1회' : n ? `연 ${n}회` : '주기 미정';
+}
+
 function renderDivHoldings() {
   const d = data.dividend;
   if (d.accounts.length === 0) {
@@ -3333,48 +3369,37 @@ function renderDivHoldings() {
   }
   const groups = d.accounts.map(acc => {
     const hs = d.holdings.filter(h => h.accountId === acc.id)
-      .sort((a, b) => dvAnnualGross(b) - dvAnnualGross(a));
+      .sort((a, b) => dvAnnualNet(b) - dvAnnualNet(a) || dvMarketValue(b) - dvMarketValue(a));
     const sumVal = hs.reduce((s, h) => s + dvMarketValue(h), 0);
     const sumNet = hs.reduce((s, h) => s + dvAnnualNet(h), 0);
     const rows = hs.length === 0
-      ? `<div class="dv-empty">종목이 없습니다</div>`
+      ? `<div class="dv-empty small">종목이 없습니다</div>`
       : hs.map(h => {
-          const monBadges = [1,2,3,4,5,6,7,8,9,10,11,12]
-            .filter(m => (h.months||[]).includes(m))
-            .map(m => `<span class="dv-mon${m === new Date().getMonth()+1 ? ' hit' : ''}">${m}월</span>`).join('');
-          const unit = h.currency === 'USD' ? '$' : '';
-          const costVal = dvCostValue(h);
-          const mktVal = dvMarketValue(h);
-          const ret = costVal > 0 ? (mktVal - costVal) / costVal * 100 : null;
+          const costVal = dvCostValue(h), mktVal = dvMarketValue(h);
+          const ret = costVal > 0 && h.currentPrice ? (mktVal - costVal) / costVal * 100 : null;
+          const net = dvAnnualNet(h);
           return `<div class="dv-row" onclick="openDvStockModal('${h.id}')">
-            <div class="dv-row-top">
-              <span class="dv-row-name">${esc(h.name)}</span>
-              ${h.code ? `<span class="dv-row-code">${esc(h.code)}</span>` : ''}
-              <span class="dv-row-yield">${dvYieldCurrent(h).toFixed(2)}%</span>
+            <div class="dv-row-main">
+              <div class="dv-row-name">${esc(h.name)}</div>
+              <div class="dv-row-sub">평가 ${dvShort(mktVal) || 0}원${ret !== null ? ` · <span class="${cls(ret)}">${fmtPct(ret)}</span>` : (h.currentPrice ? '' : ' · <span class="dv-warn">시세 없음</span>')}</div>
             </div>
-            <div class="dv-row-mid">
-              <span>수량 <b>${dvNum(h.qty)}</b></span>
-              <span>매입 <b>${unit}${dvNum(h.avgPrice)}</b></span>
-              <span>현재 <b>${h.currentPrice ? unit + dvNum(h.currentPrice) : '-'}</b></span>
-              <span>수익률 <b class="${ret !== null ? cls(ret) : 'neu'}">${ret !== null ? fmtPct(ret) : '-'}</b></span>
-              <span>평가 <b>${fmtPlain(mktVal)}</b></span>
-              <span>YOC <b>${dvYieldOnCost(h).toFixed(2)}%</b></span>
-            </div>
-            <div class="dv-row-bot">
-              ${monBadges}
-              <span class="dv-row-div">연 ${fmtPlain(dvAnnualNet(h))}원 (세후)</span>
+            <div class="dv-row-side">
+              <div class="dv-row-amt">${net > 0 ? `연 ${dvShort(net)}원` : '<span class="dv-muted">배당 기록 없음</span>'}</div>
+              <div class="dv-row-sub">${dvFreqLabel(h)}${net > 0 ? ` · ${dvYieldCurrent(h).toFixed(1)}%` : ''}</div>
             </div>
           </div>`;
         }).join('');
     return `<div class="ind-panel">
       <div class="dv-acc-head">
-        <span class="dv-acc-name">${esc(acc.name)}</span>
-        <span class="dv-badge ${acc.type}">${ACC_TYPE_LABEL[acc.type]} ${acc.taxRate || 0}%</span>
-        <span class="dv-acc-sum">${dvShort(sumVal)}원<b>연 ${fmtPlain(sumNet)}</b></span>
-        <button class="dv-icon-btn" onclick="event.stopPropagation();openDvStockModal(null,'${acc.id}')">＋ 종목</button>
-        <button class="dv-icon-btn plain" onclick="event.stopPropagation();openDvAccModal('${acc.id}')">⚙</button>
+        <div class="dv-acc-title">
+          <span class="dv-acc-name">${esc(acc.name)}</span>
+          <span class="dv-acc-meta">${ACC_TYPE_LABEL[acc.type] || ''} · 세율 ${acc.taxRate || 0}% · ${hs.length}종목</span>
+        </div>
+        <div class="dv-acc-sum"><b>연 ${dvShort(sumNet) || 0}원</b><span>평가 ${dvShort(sumVal) || 0}원</span></div>
+        <button class="dv-icon-btn plain" onclick="event.stopPropagation();openDvAccModal('${acc.id}')" title="계좌 설정">⚙</button>
       </div>
       ${rows}
+      <button class="dv-row-add" onclick="openDvStockModal(null,'${acc.id}')">＋ 종목 추가</button>
     </div>`;
   }).join('');
   return groups + `<button class="dv-add-wide" onclick="openDvAccModal()">＋ 배당 계좌 추가</button>`;
@@ -3400,8 +3425,8 @@ function renderDivPayouts() {
     return `<div class="dv-mcol ${isNow?'now':''}">
       <div class="dv-mval">${dvShort(p.act || p.exp)}</div>
       <div class="dv-mbar-wrap">
-        <div class="dv-mbar half" style="height:${he}px"></div>
-        <div class="dv-mbar half actual" style="height:${ha}px"></div>
+        <div class="dv-mbar half exp" style="height:${he}px"></div>
+        <div class="dv-mbar half act" style="height:${ha}px"></div>
       </div>
       <div class="dv-mlabel">${ymMonth(p.ym)}</div>
     </div>`;
@@ -3414,26 +3439,29 @@ function renderDivPayouts() {
   const mom = prev && prev.act > 0 ? (cur.act - prev.act) / prev.act * 100 : null;
 
   const hero = `<div class="dv-hero">
-    <div class="dv-hero-label">${thisYear}년 누적 실입금</div>
-    <div class="dv-hero-amt">${fmtPlain(yearActual)}원</div>
-    <div class="dv-hero-sub">이번 달 ${fmtPlain(cur.act)}원 · 예상 대비 ${rate.toFixed(0)}%${mom !== null ? ` · 전월 대비 ${fmtPct(mom)}` : ''}</div>
+    <div class="dv-hero-label">${thisYear}년 누적 실수령</div>
+    <div class="dv-hero-amt">${fmtPlain(yearActual)}<small>원</small></div>
+    <div class="dv-stats">
+      <div><span>이번 달</span><b>${dvShort(cur.act) || 0}원</b></div>
+      <div><span>예상 대비</span><b>${cur.exp > 0 ? rate.toFixed(0) + '%' : '-'}</b></div>
+      <div><span>전월 대비</span><b>${mom !== null ? fmtPct(mom) : '-'}</b></div>
+    </div>
   </div>`;
 
   const chart = `<div class="ind-panel"><div class="ind-card">
-    <div class="ind-card-title"><span>📊 최근 12개월 실제 vs 예상</span></div>
+    <div class="dv-card-head"><span>최근 12개월</span><span class="dv-legend"><i class="act"></i>실수령 <i class="exp"></i>예상</span></div>
     <div class="dv-months">${bars}</div>
-    <div class="ind-issue"><span style="color:#FFC48A">■</span> 예상(세후) &nbsp; <span style="color:#3DA5FF">■</span> 실제 입금 · 단위 만/억원</div>
   </div></div>`;
 
   // 선택 월 입력 목록: 그 달 지급 예정 종목 + 이미 기록이 있는 종목
   const m = ymMonth(dvPayYm);
   const paid = {};
   d.payouts.filter(p => p.ym === dvPayYm).forEach(p => { paid[p.holdingId] = p.amount; });
-  const targets = d.holdings.filter(h => (h.months||[]).includes(m) || paid[h.id] !== undefined);
+  const targets = d.holdings.filter(h => dvMonthsOf(h).includes(m) || paid[h.id] !== undefined);
   const rows = targets.length === 0
     ? `<div class="dv-empty">${ymLabel(dvPayYm)}에 지급 예정인 종목이 없습니다</div>`
     : targets.map(h => {
-        const est = dvPerPayout(h) * (1 - dvTaxRate(h)/100);
+        const est = dvPerPayoutNet(h);
         const acc = dvAccOf(h);
         return `<div class="dv-pay-row">
           <div style="flex:1;min-width:0">
@@ -3860,7 +3888,8 @@ async function refreshDividendPrices(silent = false) {
   let ok = 0;
   await Promise.all(hs.map(async h => {
     try {
-      const r = await fetchPrice(h.code);
+      // 국내 6자리 코드에 잘못된 접미사(.KA 등)가 붙어 있으면 .KS로 조회 (예: 491620.KA → 491620.KS)
+      const r = await fetchPrice(String(h.code).trim().replace(/^([0-9A-Z]{6})\.K(?![SQ]$)[A-Z]$/i, '$1.KS'));
       if (r && r.price != null) {
         h.currentPrice = r.price;
         if (r.prev) h.prevClose = r.prev;
