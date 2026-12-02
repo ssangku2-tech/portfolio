@@ -539,7 +539,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.42</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.43</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -4009,6 +4009,8 @@ function saveDvStock() {
   closeDvStockModal();
   renderDividend();
   showToast(editingDvStock ? '수정되었습니다' : '종목이 추가되었습니다');
+  // 종목을 추가·수정하면 수신함에 남아 있던(종목을 못 찾았던) 문자를 바로 다시 맞춰 본다
+  syncDividendInbox(true);
 }
 function deleteDvStock() {
   const h = data.dividend.holdings.find(x => x.id === editingDvStock);
