@@ -1,0 +1,119 @@
+// 배당·분배금 문자 수신함 (Cloudflare Worker + KV, 무료 플랜)
+//
+// 휴대폰 MacroDroid(새 문자)와 PC 스크립트(scripts/sms-backfill.mjs, 지난 문자)가 문자를 POST로 넣고,
+// 앱(index.html 배당 관리)이 열릴 때 GET으로 가져가 입금 기록을 채운 뒤 DELETE로 지운다.
+//
+// 개인정보 최소화:
+//  - 배당/분배 + 입금/지급 안내 문자만 저장 (그 외 문자는 저장하지 않고 버림)
+//  - 저장 전에 이름(고객님) 줄·계좌번호 줄·마스킹된 번호를 지움
+//  - 30일 뒤 자동 만료 (앱을 오래 안 열어도 남지 않음)
+//  - 모든 요청에 비밀 키 필요 (Worker 비밀값 INBOX_KEY)
+//
+// 바인딩: KV 네임스페이스 INBOX, 비밀값 INBOX_KEY
+
+const TTL_SECONDS = 30 * 24 * 3600;
+const MAX_TEXT = 2000;
+const ALLOWED_ORIGINS = ['https://ssangku2-tech.github.io', 'http://localhost:8765'];
+
+const isDividendSms = t =>
+  /배당|분배/.test(t) &&
+  /(배당|분배)금?\s*(입금|지급)|(입금|지급)[^\n]{0,20}(배당|분배)|권리\s*입금/.test(t);
+
+function redact(text) {
+  return String(text)
+    .split(/\r?\n/)
+    // 계좌 줄은 번호 없이 유형(IRP·ISA·연금)만 남김 — 같은 종목이 여러 계좌에 있을 때 구분용
+    .map(l => (/계좌/.test(l) ? (l.match(/IRP|ISA|연금저축|퇴직연금|연금/gi) || []).join(' ') : l))
+    .filter(l => l.trim() && !/고객님|☎|문의|상담/.test(l))
+    .map(l => l.replace(/\d[\d-]*\*{2,}[\d*-]*/g, '***'))
+    .join('\n')
+    .trim()
+    .slice(0, MAX_TEXT);
+}
+
+function cors(req) {
+  const origin = req.headers.get('Origin') || '';
+  return {
+    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Inbox-Key',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+const json = (req, body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(req) } });
+
+// 길이가 달라도 같은 시간에 비교 (키 추측 방지)
+function safeEqual(a, b) {
+  a = String(a || ''); b = String(b || '');
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0 && a.length > 0;
+}
+
+async function readBody(req) {
+  const type = req.headers.get('Content-Type') || '';
+  const raw = await req.text();
+  // JSON: { text, date } 또는 { items: [{ text, date }] } / 그 외: 본문 전체가 문자 1건
+  if (type.includes('json') || /^\s*[\[{]/.test(raw)) {
+    try {
+      const j = JSON.parse(raw);
+      const arr = Array.isArray(j) ? j : Array.isArray(j.items) ? j.items : [j];
+      return arr.map(x => ({ text: String(x.text || ''), date: Number(x.date) || null }));
+    } catch { /* 일반 텍스트로 처리 */ }
+  }
+  if (type.includes('form')) {
+    const p = new URLSearchParams(raw);
+    return [{ text: p.get('text') || '', date: Number(p.get('date')) || null }];
+  }
+  return [{ text: raw, date: null }];
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    const url = new URL(req.url);
+    if (url.pathname !== '/sms') return json(req, { error: 'not found' }, 404);
+
+    // MacroDroid가 헤더를 못 넣는 경우를 위해 ?key= 도 허용
+    const key = req.headers.get('X-Inbox-Key') || url.searchParams.get('key');
+    if (!safeEqual(key, env.INBOX_KEY)) return json(req, { error: 'unauthorized' }, 401);
+
+    if (req.method === 'POST') {
+      const items = await readBody(req);
+      let stored = 0, ignored = 0;
+      for (const it of items) {
+        if (!isDividendSms(it.text)) { ignored++; continue; }
+        const date = it.date && it.date > 1e12 ? it.date : Date.now();
+        const id = `sms:${date}:${crypto.randomUUID().slice(0, 8)}`;
+        await env.INBOX.put(id, JSON.stringify({ text: redact(it.text), date }), { expirationTtl: TTL_SECONDS });
+        stored++;
+      }
+      return json(req, { ok: true, stored, ignored });
+    }
+
+    if (req.method === 'GET') {
+      const out = [];
+      let cursor;
+      do {
+        const list = await env.INBOX.list({ prefix: 'sms:', cursor });
+        for (const k of list.keys) {
+          const v = await env.INBOX.get(k.name);
+          if (v) out.push({ id: k.name, ...JSON.parse(v) });
+        }
+        cursor = list.list_complete ? null : list.cursor;
+      } while (cursor);
+      return json(req, { items: out });
+    }
+
+    if (req.method === 'DELETE') {
+      const ids = (url.searchParams.get('ids') || '').split(',').filter(id => id.startsWith('sms:'));
+      await Promise.all(ids.map(id => env.INBOX.delete(id)));
+      return json(req, { ok: true, deleted: ids.length });
+    }
+
+    return json(req, { error: 'method not allowed' }, 405);
+  },
+};

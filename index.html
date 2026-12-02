@@ -536,7 +536,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.34</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.35</span>
     <div class="header-btns">
       <button class="icon-btn" onclick="toggleMenu()" title="메뉴">⋮</button>
       <button class="refresh-btn" onclick="refreshAll()">
@@ -2061,6 +2061,7 @@ function switchMainView(view) {
   }
   if (isDiv) {
     if (sessionStorage.getItem(SMS_PENDING_KEY)) consumePendingSms();  // 공유·자동화로 받은 문자 처리
+    syncDividendInbox();  // 문자 수신함에 쌓인 배당·분배금 문자 자동 반영
     renderDividend();
     // 시세 캐시가 오래됐으면 티커 있는 종목만 조용히 재조회
     if (Date.now() - (data.dividend.fetchedAt || 0) > IND_STALE_MS) refreshDividendPrices(true);
@@ -3643,7 +3644,9 @@ function importSmsFromBox() {
 function closeSmsLog() { dvSmsLog = null; dvSmsBoxOpen = false; renderDividend(); }
 
 function renderSmsImportPanel() {
+  const inboxOn = !!localStorage.getItem(INBOX_KEY_STORE);
   let html = `<div class="dv-sms-bar">
+    <div class="ind-sub">${inboxOn ? '📬 문자 자동 입력 연결됨 · 배당 관리를 열 때마다 새 배당·분배금 문자를 반영합니다' : '📭 문자 자동 입력 미연결 (키 등록 링크를 한 번 열면 연결됩니다)'}</div>
     <button class="dv-sms-btn" onclick="importSmsFromClipboard()">📩 문자에서 가져오기</button>
     <span class="ind-sub">배당·분배금 문자를 복사한 뒤 누르세요 (여러 건 가능, 빈 달만 채움)</span>
     <label class="dv-sms-btn ghost" style="text-align:center">📂 지난 문자 한꺼번에 (백업 파일)
@@ -3687,6 +3690,54 @@ function consumePendingSms() {
   if (!text) return;
   sessionStorage.removeItem(SMS_PENDING_KEY);
   importDividendSms(text);
+}
+
+// ── 문자 수신함 (Cloudflare Worker: cloudflare/dividend-inbox) ──
+// 휴대폰 MacroDroid가 배당·분배금 문자를 수신함에 넣어 두면, 배당 관리를 열 때 자동으로 가져와
+// 빈 달을 채우고 수신함에서 지운다. 종목을 못 찾은 문자는 남겨 두었다가(최대 30일) 종목을
+// 추가하면 다음에 반영된다. 비밀 키는 공개 저장소에 넣지 않고 이 기기에만 저장한다.
+const DIVIDEND_INBOX_URL = 'https://dividend-inbox.ssangku2.workers.dev/sms';
+const INBOX_KEY_STORE = 'dividend_inbox_key_v1';
+let inboxSyncing = false, inboxLastSync = 0;
+const inboxShownFailed = new Set();   // 이번 실행 중 이미 보여준 '종목 없음' 문자
+
+// 키 등록 링크(…/index.html#inboxkey=…)로 열리면 키를 저장하고 주소에서 지움
+function captureInboxKey() {
+  const m = location.hash.match(/inboxkey=([^&]+)/);
+  if (!m) return;
+  localStorage.setItem(INBOX_KEY_STORE, decodeURIComponent(m[1]));
+  history.replaceState(null, '', location.pathname + location.search);
+  showToast('문자 자동 입력이 연결되었습니다');
+}
+
+async function syncDividendInbox(force = false) {
+  const key = localStorage.getItem(INBOX_KEY_STORE);
+  if (!key || inboxSyncing || (!force && Date.now() - inboxLastSync < 60e3)) return;
+  inboxSyncing = true;
+  try {
+    const r = await fetch(DIVIDEND_INBOX_URL, { headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) { if (r.status === 401) showToast('문자 수신함 키가 맞지 않습니다'); return; }
+    inboxLastSync = Date.now();
+    const items = ((await r.json()).items || []).sort((a, b) => a.date - b.date);
+    if (!items.length) return;
+    const done = [], fresh = [];
+    items.forEach(it => {
+      const block = smsWithDate(it.text, it.date);
+      const p = parseDividendSms(block);
+      if (!p || p.holding) done.push(it.id);            // 반영됨(또는 배당 문자 아님) → 지움
+      if (!(p && !p.holding && inboxShownFailed.has(it.id))) fresh.push(block);
+      if (p && !p.holding) inboxShownFailed.add(it.id);   // 종목 없음 → 수신함에 남김
+    });
+    if (fresh.length) importDividendSms(fresh);
+    if (done.length) {
+      await fetch(`${DIVIDEND_INBOX_URL}?ids=${encodeURIComponent(done.join(','))}`,
+        { method: 'DELETE', headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(12000) }).catch(() => {});
+    }
+  } catch (e) {
+    console.warn('문자 수신함 조회 실패', e);
+  } finally {
+    inboxSyncing = false;
+  }
 }
 
 // ── 시세 갱신 (티커가 있는 배당 종목만) ──
@@ -4218,6 +4269,7 @@ function dismissUpdate() {
 document.getElementById('lock-screen').classList.add('hidden');
 render();
 switchMainView('indicators');
+captureInboxKey();
 if (captureSharedSms()) switchMainView('dividend');  // 문자 공유로 열림 → 잠금 해제 후 배당 입금 기록
 
 // 첫 진입 시 새 버전 확인 (시세 조회와 겹치지 않게 잠시 뒤에)

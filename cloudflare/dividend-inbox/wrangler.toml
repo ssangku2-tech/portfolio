@@ -1,0 +1,10 @@
+name = "dividend-inbox"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# 문자 보관용 KV (`npx wrangler kv namespace create INBOX`로 만든 것)
+[[kv_namespaces]]
+binding = "INBOX"
+id = "1d6c8c70400d4c1f8fe02a0b66da7012"
+
+# 비밀값 INBOX_KEY는 `npx wrangler secret put INBOX_KEY`로 등록 (저장소에 넣지 않음)
