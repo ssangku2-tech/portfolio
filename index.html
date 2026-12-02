@@ -539,7 +539,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.37</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.38</span>
     <div class="header-btns">
       <button class="icon-btn" onclick="toggleMenu()" title="메뉴">⋮</button>
       <button class="refresh-btn" onclick="refreshAll()">
@@ -3471,7 +3471,6 @@ function saveDvTarget(el) {
 // 여러 문자를 한꺼번에 넣어도 되며, 이미 기록이 있는 (종목, 월)은 덮어쓰지 않는다.
 const SMS_PENDING_KEY = 'pending_dividend_sms';
 let dvSmsLog = null;      // 마지막 가져오기 결과 (입금 기록 탭 상단에 표시)
-let dvSmsBoxOpen = false; // 클립보드를 못 읽을 때 붙여넣기 칸 표시
 
 const smsNorm = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
 function smsBigramSim(a, b) {
@@ -3603,7 +3602,7 @@ function setSmsAccount(sig, value) {
   if (!d.smsAccountMap) d.smsAccountMap = {};
   d.smsAccountMap[sig] = value;
   save();
-  if (dvLastImport && dvLastImport.inbox) { inboxShownFailed.clear(); syncDividendInbox(true); }
+  if (dvLastImport && dvLastImport.inbox) syncDividendInbox(true);
   else if (dvLastImport) importDividendSms(dvLastImport.blocks);
 }
 
@@ -3630,26 +3629,14 @@ function importDividendSms(input, opts = {}) {
   });
   if (added.length) save();
   dvSmsLog = { added, skipped, failed, none: parsed.length === 0, raw: Array.isArray(input) ? input.map(b => typeof b === 'string' ? b : b.text).join(' / ') : String(input || '') };
-  dvSmsBoxOpen = false;
   if (added.length) dvPayYm = added.map(e => e.ym).sort().pop();
   else if (skipped.length) dvPayYm = skipped.map(e => e.ym).sort().pop();
-  dvTab = 'payouts';
+  // 수신함 자동 반영은 채운 기록이나 계좌 질문이 있을 때만 입금 기록 탭으로 넘긴다 (매번 탭이 바뀌지 않게)
+  if (!opts.inbox || added.length || failed.some(f => f.needAccount)) dvTab = 'payouts';
   if (mainView === 'dividend') renderDividend();
-  showToast(added.length ? `입금 기록 ${added.length}건을 채웠습니다` : '새로 채운 기록이 없습니다');
+  if (added.length || !opts.inbox) showToast(added.length ? `입금 기록 ${added.length}건을 채웠습니다` : '새로 채운 기록이 없습니다');
 }
 
-// [문자에서 가져오기] 버튼: 클립보드 읽기 → 안 되면 붙여넣기 칸을 연다
-async function importSmsFromClipboard() {
-  let text = '';
-  try { text = await navigator.clipboard.readText(); } catch (e) {}
-  if (text && /배당|분배/.test(text)) { importDividendSms(text); return; }
-  dvSmsBoxOpen = true;
-  renderDividend();
-  const ta = document.getElementById('dv-sms-text');
-  if (ta) ta.focus();
-  if (text) showToast('복사한 내용에 배당·분배 문자가 없습니다');
-}
-// 문자 백업 파일 가져오기 (SMS Backup & Restore의 XML, 또는 문자를 모아 둔 텍스트 파일)
 // 본문에 날짜가 없으면 받은 날짜를 앞에 붙여 그 달로 기록한다.
 function smsWithDate(body, ms) {
   if (!body) return '';
@@ -3657,38 +3644,7 @@ function smsWithDate(body, ms) {
   const t = new Date(Number(ms));
   return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}\n${body}`;
 }
-function importSmsFile(ev) {
-  const f = ev.target.files && ev.target.files[0];
-  ev.target.value = '';
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const text = String(reader.result || '');
-    if (/<smses[\s>]|<sms\s/.test(text)) {
-      const doc = new DOMParser().parseFromString(text, 'text/xml');
-      const blocks = [];
-      // 일반 문자(SMS)
-      [...doc.getElementsByTagName('sms')].forEach(e => blocks.push(smsWithDate(e.getAttribute('body'), e.getAttribute('date'))));
-      // 긴 문자(LMS·MMS)는 본문이 part의 text 속성에 있음
-      [...doc.getElementsByTagName('mms')].forEach(e => {
-        const body = [...e.getElementsByTagName('part')]
-          .filter(pt => (pt.getAttribute('ct') || '') === 'text/plain')
-          .map(pt => pt.getAttribute('text') || '').join('\n');
-        blocks.push(smsWithDate(body, e.getAttribute('date')));
-      });
-      importDividendSms(blocks.filter(isDividendSmsText));
-    } else {
-      importDividendSms(text);
-    }
-  };
-  reader.onerror = () => showToast('파일을 읽지 못했습니다');
-  reader.readAsText(f);
-}
-function importSmsFromBox() {
-  const ta = document.getElementById('dv-sms-text');
-  if (ta && ta.value.trim()) importDividendSms(ta.value);
-}
-function closeSmsLog() { dvSmsLog = null; dvSmsBoxOpen = false; renderDividend(); }
+function closeSmsLog() { dvSmsLog = null; renderDividend(); }
 
 // '계좌 확인 필요' 문자를 계좌번호별로 묶어, 계좌마다 한 번씩 어느 배당 계좌인지 고르게 한다
 function renderSmsAccountAsk(list) {
@@ -3722,24 +3678,16 @@ async function deleteInboxItem(id) {
 
 function renderSmsImportPanel() {
   const inboxOn = !!localStorage.getItem(INBOX_KEY_STORE);
+  const st = inboxStatus;
+  const stText = !inboxOn ? '📭 문자 자동 입력 미연결 (키 등록 링크를 한 번 열면 연결됩니다)'
+    : inboxSyncing ? '📬 문자 수신함 확인 중…'
+    : !st ? '📬 문자 자동 입력 연결됨'
+    : st.ok ? `📬 ${hhmm(st.at)} 확인 · 수신함 ${st.count}건${st.added ? ` · ${st.added}건 입력` : ''}`
+    : `⚠️ ${hhmm(st.at)} 수신함 확인 실패: ${esc(st.msg)}`;
   let html = `<div class="dv-sms-bar">
-    <div class="ind-sub">${inboxOn ? '📬 문자 자동 입력 연결됨 · 배당 관리를 열 때마다 새 배당·분배금 문자를 반영합니다' : '📭 문자 자동 입력 미연결 (키 등록 링크를 한 번 열면 연결됩니다)'}</div>
-    <button class="dv-sms-btn" onclick="importSmsFromClipboard()">📩 문자에서 가져오기</button>
-    <span class="ind-sub">배당·분배금 문자를 복사한 뒤 누르세요 (여러 건 가능, 빈 달만 채움)</span>
-    <label class="dv-sms-btn ghost" style="text-align:center">📂 지난 문자 한꺼번에 (백업 파일)
-      <input type="file" accept=".xml,.txt,text/xml,text/plain" style="display:none" onchange="importSmsFile(event)">
-    </label>
-    <span class="ind-sub">'SMS Backup &amp; Restore' 앱으로 내보낸 XML 파일을 고르면 지난 배당·분배금 문자로 비어 있는 달을 채웁니다</span>
+    <div class="ind-sub">${stText}</div>
+    ${inboxOn ? `<button class="dv-sms-btn ghost" onclick="syncDividendInbox(true)" ${inboxSyncing ? 'disabled' : ''}>🔄 지금 확인</button>` : ''}
   </div>`;
-  if (dvSmsBoxOpen) {
-    html += `<div class="dv-sms-box">
-      <textarea id="dv-sms-text" rows="6" placeholder="배당·분배금 문자를 여기에 붙여넣으세요"></textarea>
-      <div style="display:flex;gap:6px;margin-top:6px">
-        <button class="dv-sms-btn" onclick="importSmsFromBox()">가져오기</button>
-        <button class="dv-sms-btn ghost" onclick="closeSmsLog()">닫기</button>
-      </div>
-    </div>`;
-  }
   if (dvSmsLog) {
     const L = dvSmsLog, row = e => `${esc(e.holding.name)} · ${ymLabel(e.ym)} · ${fmtPlain(e.amount)}원${e.gross ? ' (세전→세후 환산)' : ''}`;
     html += `<div class="dv-sms-log">
@@ -3747,7 +3695,8 @@ function renderSmsImportPanel() {
       ${L.added.map(e => `<div class="ok">✅ 입력: ${row(e)}</div>`).join('')}
       ${L.skipped.map(e => `<div class="skip">⏭ 이미 기록 있음(유지): ${row(e)}</div>`).join('')}
       ${renderSmsAccountAsk(L.failed.filter(f => f.needAccount))}
-      ${L.failed.filter(f => !f.needAccount).map(f => `<div class="fail">⚠️ ${esc(f.reason)}${f.amount ? ` · ${fmtPlain(f.amount)}원` : ''}${f.ym ? ` · ${ymLabel(f.ym)}` : ''}${f.inboxId ? ` <button class="dv-sms-mini" onclick="deleteInboxItem('${esc(f.inboxId)}')">수신함에서 삭제</button>` : ''}<div class="ind-sub">${esc(String(f.text).replace(/\s+/g, ' ').slice(0, 90))}…</div></div>`).join('')}
+      ${L.failed.filter(f => !f.needAccount).slice(0, 5).map(f => `<div class="fail">⚠️ ${esc(f.reason)}${f.amount ? ` · ${fmtPlain(f.amount)}원` : ''}${f.ym ? ` · ${ymLabel(f.ym)}` : ''}${f.inboxId ? ` <button class="dv-sms-mini" onclick="deleteInboxItem('${esc(f.inboxId)}')">수신함에서 삭제</button>` : ''}<div class="ind-sub">${esc(String(f.text).replace(/\s+/g, ' ').slice(0, 90))}…</div></div>`).join('')}
+      ${L.failed.filter(f => !f.needAccount).length > 5 ? `<div class="ind-sub">외 ${L.failed.filter(f => !f.needAccount).length - 5}건 (종목을 추가하면 다음에 자동으로 채워집니다)</div>` : ''}
       <button class="dv-sms-btn ghost" style="margin-top:6px" onclick="closeSmsLog()">확인</button>
     </div>`;
   }
@@ -3777,7 +3726,8 @@ function consumePendingSms() {
 const DIVIDEND_INBOX_URL = 'https://dividend-inbox.ssangku2.workers.dev/sms';
 const INBOX_KEY_STORE = 'dividend_inbox_key_v1';
 let inboxSyncing = false, inboxLastSync = 0;
-const inboxShownFailed = new Set();   // 이번 실행 중 이미 보여준 '종목 없음' 문자
+let inboxStatus = null;   // { at, ok, count, added, msg } — 마지막 확인 결과 (화면 표시용)
+const hhmm = t => new Date(t).toTimeString().slice(0, 5);
 
 // 키 등록 링크(…/index.html#inboxkey=…)로 열리면 키를 저장하고 주소에서 지움
 function captureInboxKey() {
@@ -3792,30 +3742,34 @@ async function syncDividendInbox(force = false) {
   const key = localStorage.getItem(INBOX_KEY_STORE);
   if (!key || inboxSyncing || (!force && Date.now() - inboxLastSync < 60e3)) return;
   inboxSyncing = true;
+  const redraw = () => { if (mainView === 'dividend' && dvTab === 'payouts') renderDividend(); };
+  redraw();
   try {
-    const r = await fetch(DIVIDEND_INBOX_URL, { headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(12000) });
-    if (!r.ok) { if (r.status === 401) showToast('문자 수신함 키가 맞지 않습니다'); return; }
+    const r = await fetch(DIVIDEND_INBOX_URL, { headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) { inboxStatus = { at: Date.now(), ok: false, msg: r.status === 401 ? '키가 맞지 않음 (키 등록 링크를 다시 열어 주세요)' : `서버 오류 ${r.status}` }; return; }
     inboxLastSync = Date.now();
     const items = ((await r.json()).items || []).sort((a, b) => a.date - b.date);
-    if (!items.length) return;
-    const done = [], fresh = [];
+    const before = data.dividend.payouts.length;
+    const done = [], blocks = [];
     items.forEach(it => {
       const block = { text: smsWithDate(it.text, it.date), inboxId: it.id };
       const p = parseDividendSms(block);
       const pending = p && !p.holding && !p.ignored;       // 종목·계좌 확인 필요 → 수신함에 남김
       if (!pending) done.push(it.id);                       // 반영됨·기록 안 함·배당 문자 아님 → 지움
-      if (!(pending && inboxShownFailed.has(it.id))) fresh.push(block);
-      if (pending) inboxShownFailed.add(it.id);
+      blocks.push(block);
     });
-    if (fresh.length) importDividendSms(fresh, { inbox: true });
+    if (blocks.length) importDividendSms(blocks, { inbox: true });
+    inboxStatus = { at: Date.now(), ok: true, count: items.length - done.length, added: data.dividend.payouts.length - before };
     if (done.length) {
       await fetch(`${DIVIDEND_INBOX_URL}?ids=${encodeURIComponent(done.join(','))}`,
-        { method: 'DELETE', headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(12000) }).catch(() => {});
+        { method: 'DELETE', headers: { 'X-Inbox-Key': key }, signal: AbortSignal.timeout(30000) }).catch(() => {});
     }
   } catch (e) {
     console.warn('문자 수신함 조회 실패', e);
+    inboxStatus = { at: Date.now(), ok: false, msg: e && e.name === 'TimeoutError' ? '응답 시간 초과' : '인터넷 연결 확인 필요' };
   } finally {
     inboxSyncing = false;
+    redraw();
   }
 }
 
