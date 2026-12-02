@@ -536,7 +536,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.32</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.33</span>
     <div class="header-btns">
       <button class="icon-btn" onclick="toggleMenu()" title="메뉴">⋮</button>
       <button class="refresh-btn" onclick="refreshAll()">
@@ -3531,7 +3531,16 @@ function parseDividendSms(block) {
       if (s > best + 1e-9) { best = s; cands = [h]; }
       else if (Math.abs(s - best) < 1e-9 && s > 0 && !cands.includes(h)) cands.push(h);
     }));
-    if (best < 0.5) cands = [];
+    // 줄바꿈이 사라진 문자(한 줄)도 잡도록, 문자 전체에서 종목명 길이만큼 잘라 비교
+    hs.forEach(h => {
+      const n = smsNorm(h.name);
+      for (let k = 0; k + n.length <= nb.length; k++) {
+        const s = smsBigramSim(n, nb.slice(k, k + n.length));
+        if (s > best + 1e-9) { best = s; cands = [h]; }
+        else if (Math.abs(s - best) < 1e-9 && s > 0 && !cands.includes(h)) cands.push(h);
+      }
+    });
+    if (best < 0.6) cands = [];
   }
   if (!cands.length) return { amount, ym, reason: '일치하는 종목 없음', text: block };
 
@@ -3568,7 +3577,7 @@ function importDividendSms(text) {
     added.push(e);
   });
   if (added.length) save();
-  dvSmsLog = { added, skipped, failed, none: parsed.length === 0 };
+  dvSmsLog = { added, skipped, failed, none: parsed.length === 0, raw: String(text || '') };
   dvSmsBoxOpen = false;
   if (added.length) dvPayYm = added.map(e => e.ym).sort().pop();
   else if (skipped.length) dvPayYm = skipped.map(e => e.ym).sort().pop();
@@ -3611,7 +3620,7 @@ function renderSmsImportPanel() {
   if (dvSmsLog) {
     const L = dvSmsLog, row = e => `${esc(e.holding.name)} · ${ymLabel(e.ym)} · ${fmtPlain(e.amount)}원`;
     html += `<div class="dv-sms-log">
-      ${L.none ? '<div>배당·분배 문자를 찾지 못했습니다.</div>' : ''}
+      ${L.none ? `<div class="fail">⚠️ 배당·분배 문자를 찾지 못했습니다.<div class="ind-sub">받은 내용: ${esc(L.raw.replace(/\s+/g, ' ').slice(0, 120)) || '(비어 있음)'}</div></div>` : ''}
       ${L.added.map(e => `<div class="ok">✅ 입력: ${row(e)}</div>`).join('')}
       ${L.skipped.map(e => `<div class="skip">⏭ 이미 기록 있음(유지): ${row(e)}</div>`).join('')}
       ${L.failed.map(f => `<div class="fail">⚠️ ${esc(f.reason)}${f.amount ? ` · ${fmtPlain(f.amount)}원` : ''}${f.ym ? ` · ${ymLabel(f.ym)}` : ''}<div class="ind-sub">${esc(String(f.text).replace(/\s+/g, ' ').slice(0, 80))}…</div></div>`).join('')}
