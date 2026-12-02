@@ -539,7 +539,7 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.36</span>
+    <span class="app-title" id="app-title">📊 내 주식 현황</span><span class="app-ver">v1.37</span>
     <div class="header-btns">
       <button class="icon-btn" onclick="toggleMenu()" title="메뉴">⋮</button>
       <button class="refresh-btn" onclick="refreshAll()">
@@ -4315,13 +4315,10 @@ async function checkForUpdate(force = false) {
   if (!force && Date.now() - lastUpdateCheck < UPDATE_CHECK_MS) return;
   lastUpdateCheck = Date.now();
   try {
-    // no-store + 매번 다른 쿼리 = HTTP 캐시를 확실히 우회
-    const r = await fetch(location.pathname + '?_cb=' + Date.now(), {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!r.ok) return;
-    const m = (await r.text()).match(/class="app-ver">\s*([^<]+?)\s*</);
+    // 서버에서 새로 받으면서 브라우저 캐시의 index.html도 함께 갈아끼운다 (refreshPageCache)
+    const html = await refreshPageCache();
+    if (!html) return;
+    const m = html.match(/class="app-ver">\s*([^<]+?)\s*</);
     if (!m) return;
     const server = m[1];
     if (server === APP_VER || server === dismissedVer) return;
@@ -4333,8 +4330,25 @@ async function checkForUpdate(force = false) {
   } catch(e) {}   // 오프라인·file:// 등에서는 조용히 무시
 }
 
-// 한 번도 캐시된 적 없는 URL(?v=버전)로 이동해 캐시 항목 자체를 갈아끼운다
-function applyUpdate() {
+// 홈 화면 앱은 항상 start_url(./index.html)로 열리므로, 다른 주소(?v=)로만 새로 받으면
+// 다음 실행 때 다시 캐시된 구버전이 열린다. 앱이 여는 주소들의 캐시 항목을
+// cache:'reload'로 직접 새로 받아 갈아끼운다. 첫 번째로 받은 HTML을 돌려준다.
+async function refreshPageCache() {
+  const dir = location.pathname.replace(/[^/]*$/, '');
+  const urls = [...new Set([location.pathname, dir + 'index.html', dir])];
+  let html = null;
+  await Promise.all(urls.map(async u => {
+    try {
+      const r = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(8000) });
+      if (r.ok && html === null) html = await r.text();
+    } catch (e) {}
+  }));
+  return html;
+}
+async function applyUpdate() {
+  const bar = document.getElementById('update-bar');
+  if (bar) bar.classList.remove('open');
+  await refreshPageCache();
   location.replace(location.pathname + '?v=' + encodeURIComponent(latestVer || Date.now()));
 }
 function dismissUpdate() {
