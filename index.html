@@ -599,6 +599,31 @@ body.ind-light .pill.neu,body.ind-light .pill.neg2{background:#F0F2F6;color:#8A9
 .ind2-spark polygon{fill:#7C8AA5}
 body.ind-light .ind-card-title{font-size:13px;color:#1F2533;font-weight:800;letter-spacing:-0.2px;margin-bottom:9px}
 body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
+.pen-block{margin-top:12px;padding:12px 14px;background:#F6F8FB;border-radius:12px;clear:both}
+.pen-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pen-title{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px}
+.pen-amt{font-size:20px;font-weight:800;color:#141A26;margin-top:6px;letter-spacing:-0.5px;font-variant-numeric:tabular-nums}
+.pen-amt small{font-size:13px;font-weight:700;margin-left:1px;color:#3A4254}
+.pen-sub{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;font-weight:600;color:#9AA3B5;margin-top:3px;font-variant-numeric:tabular-nums}
+.pen-sub b{font-weight:700}
+.pen-title em{font-style:normal;font-size:10px;font-weight:700;color:#9AA3B5;background:#EDF0F5;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+#pen-modal .modal{max-height:88vh;overflow-y:auto}
+.pen-row{background:#F7F9FC;border:1px solid #E9EDF4;border-radius:12px;padding:10px;margin-bottom:8px}
+.pen-row input{width:100%;min-width:0;background:#fff;border:1px solid #E4E9F2;border-radius:8px;padding:8px 9px;font-size:14px;color:#1A1F2E;font-family:inherit;outline:none}
+.pen-row input:focus{border-color:#FF8A1E}
+.pen-row-top{display:flex;gap:6px;align-items:center}
+.pen-row-top .pen-in-name{flex:1;font-weight:700}
+.pen-row-bot label.code{flex:0.85}
+.pen-row-bot label.code input{text-align:left}
+.pen-del{flex-shrink:0;background:none;border:none;color:#B0B8C8;font-size:15px;padding:4px 2px 4px 4px;cursor:pointer}
+.pen-row-bot{display:flex;gap:6px;margin-top:6px}
+.pen-row-bot label{flex:1;font-size:11px;font-weight:600;color:#8A93A8;display:flex;flex-direction:column;gap:3px}
+.pen-row-bot input{text-align:right;font-variant-numeric:tabular-nums}
+.pen-row-cur{font-size:11px;font-weight:600;color:#9AA3B5;margin-top:6px;font-variant-numeric:tabular-nums}
+.pen-add{display:block;width:100%;background:none;border:1px dashed #C7D2E5;color:#7C8AA5;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px}
+.pen-paste-link{background:none;border:none;color:#2563EB;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;padding:0;margin:-8px 0 10px}
+#pen-paste-box textarea{width:100%;min-height:120px;background:#F7F9FC;border:1px solid #E4E9F2;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;color:#1A1F2E;outline:none;resize:vertical}
+#pen-paste-box .form-hint{margin:4px 0 8px}
 </style>
 </head>
 <body class="ind-light">
@@ -641,7 +666,7 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.45</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.46</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -744,6 +769,26 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
       </label>
     </div>
     <div class="btn-row" id="modal-btns"></div>
+  </div>
+</div>
+
+<!-- 퇴직연금 세부 내용 -->
+<div class="modal-overlay" id="pen-modal" onclick="if(event.target.id==='pen-modal')closePensionModal()">
+  <div class="modal" style="position:relative">
+    <h2>미래에셋 퇴직연금</h2>
+    <button class="modal-close" onclick="closePensionModal()">✕</button>
+    <button class="pen-paste-link" onclick="togglePenPaste()">여러 종목 한꺼번에 붙여넣기</button>
+    <div id="pen-paste-box" style="display:none">
+      <textarea id="pen-paste" placeholder="491620 10000 10580 RISE 미국테크100데일리고정커버드콜"></textarea>
+      <div class="form-hint">한 줄에 종목코드 · 수량 · 매입단가 · 종목명 순서로 적어 주세요</div>
+      <button class="btn-ghost" style="width:100%;padding:10px;border:none;border-radius:10px;font-weight:700;margin-bottom:12px;font-family:inherit" onclick="applyPenPaste()">목록에 넣기</button>
+    </div>
+    <div id="pen-rows"></div>
+    <button class="pen-add" onclick="addPenRow()">＋ 종목 추가</button>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="closePensionModal()">취소</button>
+      <button class="btn-primary" onclick="savePension()">저장</button>
+    </div>
   </div>
 </div>
 
@@ -1187,6 +1232,7 @@ async function refreshPrices() {
       if (s.code && !codes.includes(s.code)) codes.push(s.code);
     });
   });
+  pensionData().stocks.forEach(s => { if (s.code && !codes.includes(s.code)) codes.push(s.code); });
 
   const results = new Map();
   // 본인 프록시 사용 시 빠르게, 공용 프록시는 천천히
@@ -1243,6 +1289,10 @@ async function refreshPrices() {
     } catch (e) {}
   }
 
+  pensionData().stocks.forEach(s => {
+    const r = results.get(s.code);
+    if (r && !r.error) { s.currentPrice = r.price; s.prevClose = r.prev; s.currency = r.currency || s.currency; }
+  });
   // 결과 반영: 성공한 종목만 가격 업데이트, 실패한 종목은 이전 가격 유지
   ['mirae1','mirae2','mirae3','samsung'].forEach(acc => {
     data.accounts[acc].stocks.forEach(s => {
@@ -1885,6 +1935,7 @@ function render() {
             ${assetRows}
             <button class="asset-add-btn" onclick="addAsset()">＋ 추가</button>
           </div>
+          ${renderPensionBlock()}
         </div>
         ${renderHistoryChart()}
         ${renderAllocationChart(aggStocks, totalCash)}
@@ -2040,6 +2091,141 @@ function addAsset() {
   data.customAssets.push({ id: 'a' + Date.now(), memo: '', amount: 0 });
   save();
   render();
+}
+
+// ── 미래에셋 퇴직연금: 종목·수량·단가만 적어 두면 현재가로 평가액을 계산해 따로 보여 준다
+//    (총 자산에는 이미 고정 금액으로 들어가 있으므로 더하지 않음) ──
+function pensionData() {
+  if (!data.pension || !Array.isArray(data.pension.stocks)) data.pension = { name: '미래에셋 퇴직연금', stocks: [] };
+  return data.pension;
+}
+function pensionCode(c) {
+  c = String(c || '').trim().toUpperCase();
+  return /^[0-9][0-9A-Z]{5}$/.test(c) ? c + '.KS' : c;   // 6자리 국내 코드는 .KS 붙임
+}
+function penPrice(s) { return s.currentPrice || s.avgPrice || 0; }
+function pensionTotals() {
+  const t = { value: 0, cost: 0, prev: 0, n: 0 };
+  pensionData().stocks.forEach(s => {
+    const fx = fxOf(s), q = s.qty || 0;
+    t.value += penPrice(s) * q * fx;
+    t.cost += (s.avgPrice || 0) * q * fx;
+    t.prev += (s.prevClose || penPrice(s)) * q * fx;
+    t.n++;
+  });
+  return t;
+}
+function renderPensionBlock() {
+  const p = pensionData(), t = pensionTotals();
+  const pnl = t.value - t.cost, pct = t.cost > 0 ? pnl / t.cost * 100 : 0, day = t.value - t.prev;
+  const sub = t.n === 0
+    ? '<span>세부 내용에서 종목을 추가하세요</span>'
+    : `<span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pct)})</span><span>오늘 <b class="${cls(day)}">${fmtWon(day)}</b></span><span>${t.n}종목</span>`;
+  return `<div class="pen-block">
+    <div class="pen-head">
+      <span class="pen-title">${esc(p.name)}<em>총 자산과 별도</em></span>
+      <button class="detail-btn" onclick="openPensionModal()">세부 내용</button>
+    </div>
+    <div class="pen-amt">${Math.round(t.value).toLocaleString('ko-KR')}<small>원</small></div>
+    <div class="pen-sub">${sub}</div>
+  </div>`;
+}
+
+let penDraft = [];
+function openPensionModal() {
+  penDraft = pensionData().stocks.map(s => ({ ...s }));
+  if (penDraft.length === 0) penDraft.push({ id: uid(), name: '', code: '', qty: 0, avgPrice: 0 });
+  renderPensionModal();
+  document.getElementById('pen-modal').classList.add('open');
+}
+function closePensionModal() { document.getElementById('pen-modal').classList.remove('open'); }
+function capturePenDraft() {
+  document.querySelectorAll('#pen-rows .pen-row').forEach((row, i) => {
+    const d = penDraft[i]; if (!d) return;
+    d.name = row.querySelector('.pen-in-name').value.trim();
+    d.code = row.querySelector('.pen-in-code').value.trim().toUpperCase();
+    d.qty = parseFloat(row.querySelector('.pen-in-qty').value.replace(/,/g, '')) || 0;
+    d.avgPrice = parseFloat(row.querySelector('.pen-in-avg').value.replace(/,/g, '')) || 0;
+  });
+}
+function renderPensionModal() {
+  const v = x => (x ? String(x) : '');
+  document.getElementById('pen-rows').innerHTML = penDraft.map((s, i) => {
+    const cur = s.currentPrice ? `현재가 ${s.currentPrice.toLocaleString('ko-KR')} · 평가 ${Math.round(s.currentPrice * (s.qty || 0) * fxOf(s)).toLocaleString('ko-KR')}원` : '저장하면 현재가를 불러옵니다';
+    return `<div class="pen-row">
+      <div class="pen-row-top">
+        <input class="pen-in-name" type="text" placeholder="종목명" value="${esc(s.name || '')}">
+        <button class="pen-del" onclick="removePenRow(${i})" title="삭제">✕</button>
+      </div>
+      <div class="pen-row-bot">
+        <label class="code">종목코드<input class="pen-in-code" type="text" placeholder="069500" autocapitalize="characters" value="${esc((s.code || '').replace(/\.KS$/, ''))}"></label>
+        <label>수량<input class="pen-in-qty" type="text" inputmode="decimal" value="${v(s.qty)}" placeholder="0"></label>
+        <label>매입 단가<input class="pen-in-avg" type="text" inputmode="decimal" value="${v(s.avgPrice)}" placeholder="0"></label>
+      </div>
+      <div class="pen-row-cur">${cur}</div>
+    </div>`;
+  }).join('');
+}
+function addPenRow() { capturePenDraft(); penDraft.push({ id: uid(), name: '', code: '', qty: 0, avgPrice: 0 }); renderPensionModal(); }
+function removePenRow(i) {
+  capturePenDraft();
+  const s = penDraft[i];
+  if ((s.name || s.code) && !confirm(`${s.name || s.code} 종목을 삭제할까요?`)) return;
+  penDraft.splice(i, 1); renderPensionModal();
+}
+async function savePension() {
+  capturePenDraft();
+  const rows = penDraft.filter(s => s.code || s.name);
+  const bad = rows.find(s => !s.code);
+  if (bad) { showToast(`${bad.name} 종목코드를 입력하세요`); return; }
+  const old = new Map(pensionData().stocks.map(s => [s.id, s]));
+  pensionData().stocks = rows.map(s => {
+    const code = pensionCode(s.code), prev = old.get(s.id);
+    const same = prev && prev.code === code;
+    return { id: s.id || uid(), name: s.name || code, code, qty: s.qty, avgPrice: s.avgPrice,
+      currentPrice: same ? prev.currentPrice : null, prevClose: same ? prev.prevClose : null,
+      currency: same ? prev.currency : (/\.K[SQ]$/.test(code) ? 'KRW' : undefined) };
+  });
+  save(); closePensionModal(); render();
+  showToast('퇴직연금 저장 · 시세 불러오는 중');
+  await refreshPensionPrices();
+  render();
+}
+async function refreshPensionPrices() {
+  const list = pensionData().stocks.filter(s => s.code);
+  await Promise.all(list.map(async s => {
+    try {
+      const r = await fetchPrice(s.code);
+      if (r && r.price) { s.currentPrice = r.price; s.prevClose = r.prev; s.currency = r.currency || s.currency; }
+    } catch (e) {}
+  }));
+  save();
+}
+// 여러 종목 붙여넣기: 한 줄에 "코드 수량 단가 종목명" (콤마·'주'·'원' 섞여도 됨)
+function togglePenPaste() { const b = document.getElementById('pen-paste-box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; }
+function applyPenPaste() {
+  capturePenDraft();
+  const txt = document.getElementById('pen-paste').value;
+  const added = [];
+  txt.split(/\n/).forEach(line => {
+    const toks = line.trim().split(/\s+/).filter(Boolean);
+    const ci = toks.findIndex(t => /^[0-9][0-9A-Z]{5}(\.K[SQ])?$/i.test(t));
+    if (ci < 0) return;
+    const rest = toks.filter((_, i) => i !== ci);
+    const nums = [];
+    const words = [];
+    rest.forEach(t => {
+      const n = t.replace(/[,주원]/g, '');
+      if (nums.length < 2 && /^\d+(\.\d+)?$/.test(n)) nums.push(parseFloat(n)); else words.push(t);
+    });
+    added.push({ id: uid(), code: toks[ci].toUpperCase(), qty: nums[0] || 0, avgPrice: nums[1] || 0, name: words.join(' ') });
+  });
+  if (!added.length) { showToast('종목코드가 있는 줄을 찾지 못했습니다'); return; }
+  penDraft = penDraft.filter(s => s.code || s.name).concat(added);
+  document.getElementById('pen-paste').value = '';
+  togglePenPaste();
+  renderPensionModal();
+  showToast(`${added.length}개 종목을 넣었습니다 · 저장을 눌러 주세요`);
 }
 
 // ── Backup / Restore ──────────────────────────────────────────
