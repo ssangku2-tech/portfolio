@@ -160,14 +160,14 @@ body.ind-light .menu-item:active{background:#F6F8FB}
 .ind-row{display:flex;align-items:center;gap:0;padding:8px 0;border-bottom:1px solid #F2F4F9}
 .ind-row.compact{padding:7px 0}
 .ind-row:last-child{border-bottom:none}
-.ind-rowmain{flex-shrink:0;width:78px;min-width:0}
-.ind-vals{text-align:right;white-space:nowrap;flex-shrink:0;width:98px;overflow:hidden}
+.ind-rowmain{flex-shrink:0;width:82px;min-width:0}
+.ind-vals{text-align:right;white-space:nowrap;flex-shrink:0;width:112px}
 .ind-spark{flex:1 1 auto;min-width:40px;height:28px;display:flex;align-items:center;margin:0 10px}
 .ind-name{font-size:13.5px;color:#1F2533;font-weight:700;letter-spacing:-0.2px}
 .ind-sub{font-size:11px;color:#9AA3B5;margin-top:1px}
 .ind-price{font-size:14.5px;font-weight:800;color:#1A1F2E;letter-spacing:-0.3px;font-variant-numeric:tabular-nums}
 .ind-price.muted{color:#B5BCC9}
-.ind-chg{font-size:11.5px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
+.ind-chg{font-size:11px;letter-spacing:-0.2px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
 .ind-issue{font-size:10.5px;color:#9AA3B5;line-height:1.45;margin-top:7px;padding-top:7px;border-top:1px dashed #EAEEF2}
 .ind-loading{color:#A5ADBD;font-size:12px;text-align:center;padding:14px}
 /* 2줄 컴팩트 지표 행 */
@@ -176,9 +176,11 @@ body.ind-light .menu-item:active{background:#F6F8FB}
 .ind2-r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ind2-name{font-size:13px;font-weight:700;color:#1F2533;letter-spacing:-0.2px}
 .ind2-val{font-size:15px;font-weight:800;color:#1A1F2E;white-space:nowrap;letter-spacing:-0.3px;font-variant-numeric:tabular-nums}
-.ind2-r2{display:flex;align-items:center;gap:8px;margin-top:5px}
-.ind2-sub{flex-shrink:0;width:100px;font-size:10.5px;color:#9AA3B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ind2-spark{flex:1 1 auto;min-width:32px;height:22px;display:flex;align-items:center}
+.ind2-r2{display:flex;align-items:center;gap:0;margin-top:5px}
+.ind2-r2 .pill{width:72px;margin-right:20px}
+.ind2-sub{flex-shrink:0;width:112px;text-align:right;font-size:10.5px;color:#9AA3B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ind2-spark{flex:1 1 auto;min-width:32px;height:24px;display:flex;align-items:center;margin-right:10px}
+.ind2-r2 .ind2-sub[style]{text-align:left}
 .pill{display:inline-block;flex-shrink:0;width:58px;text-align:center;font-size:9.5px;font-weight:700;padding:3px 0;border-radius:6px;white-space:nowrap;overflow:hidden}
 .pill.pos{background:#FDEBEC;color:#E5384E}
 .pill.neg{background:#EAF1FE;color:#1F6FEB}
@@ -700,7 +702,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.51</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.52</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
