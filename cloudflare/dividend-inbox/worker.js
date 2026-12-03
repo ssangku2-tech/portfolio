@@ -85,10 +85,42 @@ async function readBody(req) {
   return [{ text: raw, date: null }];
 }
 
+// ── 펀드 기준가 (네이버 증권). 공개 시세라 키 없이 허용, 30분 캐시 ──
+//   GET /fund?code=K55105CC7235 → { code, name, nav, date, change }
+//   GET /fund?q=펀드이름        → { items: [{ code, name }] }
+const NAVER_FUND = 'https://m.stock.naver.com/front-api';
+async function naverJson(path) {
+  const r = await fetch(NAVER_FUND + path, {
+    headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://m.stock.naver.com/' },
+    cf: { cacheTtl: 1800, cacheEverything: true },
+  });
+  if (!r.ok) throw new Error('naver ' + r.status);
+  return r.json();
+}
+async function fundRoute(req, url) {
+  try {
+    const code = (url.searchParams.get('code') || '').trim().toUpperCase();
+    if (code) {
+      if (!/^K[0-9A-Z]{11}$/.test(code)) return json(req, { error: 'bad code' }, 400);
+      const x = (await naverJson('/fund/detail?fundCode=' + code)).result;
+      if (!x || !x.basePrice) return json(req, { error: 'no data' }, 404);
+      return json(req, { code, name: x.fundName, nav: parseFloat(x.basePrice), date: x.tradeDate, change: x.changePrice ?? null });
+    }
+    const q = (url.searchParams.get('q') || '').trim().slice(0, 60);
+    if (!q) return json(req, { error: 'code or q required' }, 400);
+    const j = await naverJson('/search/autoComplete?target=fund&query=' + encodeURIComponent(q));
+    const items = (j.result?.items || []).filter(i => i.typeCode === 'fund').map(i => ({ code: i.code, name: i.name }));
+    return json(req, { items });
+  } catch (e) {
+    return json(req, { error: String(e.message || e) }, 502);
+  }
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url);
+    if (url.pathname === '/fund' && req.method === 'GET') return fundRoute(req, url);
     if (url.pathname !== '/sms') return json(req, { error: 'not found' }, 404);
 
     // MacroDroid가 헤더를 못 넣는 경우를 위해 ?key= 도 허용

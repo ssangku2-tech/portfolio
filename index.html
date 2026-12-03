@@ -628,6 +628,9 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 .pen-add-row .pen-add{flex:1;font-size:12px;padding:10px 4px}
 .pen-tag{flex-shrink:0;font-size:10.5px;font-weight:800;color:#7C5CE0;background:#F0EBFF;border-radius:6px;padding:3px 6px}
 .pen-row.manual .pen-row-bot input{text-align:right}
+.pen-fund-pick{display:flex;gap:6px;margin-top:6px}
+.pen-fund-pick select{flex:1;min-width:0;background:#fff;border:1px solid #E4E9F2;border-radius:8px;padding:8px 6px;font-size:12.5px;color:#1A1F2E;font-family:inherit;outline:none}
+.pen-fsearch{flex-shrink:0;background:#EEF3FB;border:1px solid #D5E2F5;color:#2563EB;border-radius:8px;padding:0 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 #pen-paste-box textarea{width:100%;min-height:120px;background:#F7F9FC;border:1px solid #E4E9F2;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;color:#1A1F2E;outline:none;resize:vertical}
 #pen-paste-box .form-hint{margin:4px 0 8px}
 /* 종합 탭 총 자산 카드: 섹션 제목·숫자·여백을 퇴직연금 카드와 같은 체계로 */
@@ -697,7 +700,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.49</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.51</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -1321,6 +1324,8 @@ async function refreshPrices() {
     } catch (e) {}
   }
 
+  await refreshPensionFunds();
+  penRefreshedAt = Date.now();
   pensionData().stocks.forEach(s => {
     const r = results.get(s.code);
     if (r && !r.error) { s.currentPrice = r.price; s.prevClose = r.prev; s.currency = r.currency || s.currency; }
@@ -2139,7 +2144,7 @@ function penPrice(s) { return s.currentPrice || s.avgPrice || 0; }
 function pensionTotals() {
   const t = { value: 0, cost: 0, prev: 0, n: 0 };
   pensionData().stocks.forEach(s => {
-    if (s.manual) { t.value += s.value || 0; t.cost += s.cost || 0; t.prev += s.value || 0; t.n++; return; }
+    if (s.manual) { t.value += s.value || 0; t.cost += s.cost || 0; t.prev += s.prevValue || s.value || 0; t.n++; return; }
     const fx = fxOf(s), q = s.qty || 0;
     t.value += penPrice(s) * q * fx;
     t.cost += (s.avgPrice || 0) * q * fx;
@@ -2180,6 +2185,12 @@ function capturePenDraft() {
       const n = v => parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0;
       d.cost = n(row.querySelector('.pen-in-cost').value);
       d.value = n(row.querySelector('.pen-in-val').value);
+      const fc = row.querySelector('.pen-in-fcode');
+      if (fc) {
+        if (!fc.value && d.fundCode) d.noAuto = true;   // '자동 반영 안 함'을 직접 고르면 자동 연결하지 않음
+        if (fc.value) d.noAuto = false;
+        d.fundCode = fc.value;
+      }
       return;
     }
     d.code = row.querySelector('.pen-in-code').value.trim().toUpperCase();
@@ -2193,6 +2204,12 @@ function renderPensionModal() {
     if (s.manual) {
       const won = x => (x ? Math.round(x).toLocaleString('ko-KR') : '');
       const pnl = (s.value || 0) - (s.cost || 0);
+      const opts = (s.fundOpts || []).slice();
+      if (s.fundCode && !opts.some(o => o.code === s.fundCode)) opts.unshift({ code: s.fundCode, name: s.fundName || s.fundCode });
+      const fsel = `<select class="pen-in-fcode"><option value="">자동 반영 안 함 (직접 입력)</option>${opts.map(o => `<option value="${o.code}"${o.code === s.fundCode ? ' selected' : ''}>${esc(fundClassLabel(o.name))}</option>`).join('')}</select>`;
+      const status = s.fundCode && s.nav
+        ? `기준가 ${s.nav.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} (${(s.navDate || '').slice(5).replace('-', '/')}${s.navChange != null ? `, ${s.navChange >= 0 ? '+' : ''}${s.navChange}` : ''}) · 자동 반영 중`
+        : s.fundCode ? '저장하면 기준가를 불러와 자동 반영합니다' : `시세 자동 반영 안 됨 — 아래에서 펀드를 고르면 자동 반영${s.valueAt ? ` (${s.valueAt} 기준)` : ''}`;
       return `<div class="pen-row manual">
       <div class="pen-row-top">
         <span class="pen-tag">펀드</span>
@@ -2203,7 +2220,8 @@ function renderPensionModal() {
         <label>매입금액<input class="pen-in-cost" type="text" inputmode="numeric" value="${won(s.cost)}" placeholder="0" oninput="formatCashInput(this)"></label>
         <label>평가금액<input class="pen-in-val" type="text" inputmode="numeric" value="${won(s.value)}" placeholder="0" oninput="formatCashInput(this)"></label>
       </div>
-      <div class="pen-row-cur">${s.cost ? `손익 <span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pnl / s.cost * 100)})</span> · ` : ''}시세 자동 반영 안 됨 — 평가금액을 가끔 고쳐 주세요${s.valueAt ? ` (${s.valueAt} 기준)` : ''}</div>
+      <div class="pen-fund-pick">${fsel}<button class="pen-fsearch" onclick="searchPenFund(${i})">펀드 찾기</button></div>
+      <div class="pen-row-cur">${s.cost ? `손익 <span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pnl / s.cost * 100)})</span> · ` : ''}${status}</div>
     </div>`;
     }
     const cur = s.currentPrice ? `현재가 ${s.currentPrice.toLocaleString('ko-KR')} · 평가 ${Math.round(s.currentPrice * (s.qty || 0) * fxOf(s)).toLocaleString('ko-KR')}원` : '저장하면 현재가를 불러옵니다';
@@ -2220,6 +2238,70 @@ function renderPensionModal() {
       <div class="pen-row-cur">${cur}</div>
     </div>`;
   }).join('');
+}
+// 펀드 이름으로 네이버 펀드 검색 → 클래스(A, C, C-P, C-Pe …) 중 고르기
+const FUND_URL = () => DIVIDEND_INBOX_URL.replace(/\/sms$/, '/fund');
+function fundClassLabel(name) {
+  const m = String(name || '').match(/\]([A-Za-z0-9-]*)$/);
+  const cls = m ? (m[1] || '기본') : '';
+  return cls ? `${cls} 클래스 · ${name.replace(/\[.*$/, '')}` : name;
+}
+function fundQuery(name) {
+  return String(name || '').replace(/\[.*$/, '').replace(/(플러스)?(증권)?(자|모)?투자신탁.*$/, '').replace(/\s+/g, ' ').trim();
+}
+async function findFundClasses(name) {
+  const q = fundQuery(name);
+  if (!q) return [];
+  const r = await fetch(`${FUND_URL()}?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(12000) });
+  const j = await r.json();
+  return (j.items || []).filter(x => !/모투자신탁/.test(x.name));
+}
+// 연금 클래스(C-Pe → C-P)를 먼저 고름. 계좌의 실제 클래스와 다르면 세부 내용에서 바꾸면 됨
+function pickPensionClass(items) {
+  return items.find(x => /\]C-Pe$/.test(x.name)) || items.find(x => /\]C-P$/.test(x.name)) || items[0];
+}
+// 코드 없이 이름·금액만 있는 펀드는 이름으로 찾아 자동 연결 (좌수는 다음 기준가 조회 때 평가금액 ÷ 기준가)
+async function autoLinkFunds() {
+  const list = pensionData().stocks.filter(s => s.manual && !s.fundCode && !s.noAuto && s.name && s.value > 0);
+  for (const s of list) {
+    try {
+      const items = await findFundClasses(s.name);
+      const pick = items.length ? pickPensionClass(items) : null;
+      if (pick) { s.fundCode = pick.code; s.fundName = pick.name; s.units = 0; }
+    } catch (e) {}
+  }
+}
+async function searchPenFund(i) {
+  capturePenDraft();
+  const d = penDraft[i]; if (!d) return;
+  if (!fundQuery(d.name)) { showToast('펀드명을 먼저 입력하세요'); return; }
+  showToast('펀드 찾는 중…');
+  try {
+    const items = await findFundClasses(d.name);
+    if (!items.length) { showToast('찾지 못했습니다 · 펀드명을 줄여서 다시 해 보세요'); return; }
+    d.fundOpts = items;
+    if (!d.fundCode) d.fundCode = pickPensionClass(items).code;
+    d.noAuto = false;
+    renderPensionModal();
+    showToast(`${items.length}개 클래스를 찾았습니다 · 확인 후 저장`);
+  } catch (e) { showToast('펀드 검색 실패 · 잠시 후 다시 시도하세요'); }
+}
+async function refreshPensionFunds() {
+  await autoLinkFunds();
+  const list = pensionData().stocks.filter(s => s.manual && s.fundCode);
+  await Promise.all(list.map(async s => {
+    try {
+      const r = await fetch(`${FUND_URL()}?code=${encodeURIComponent(s.fundCode)}`, { signal: AbortSignal.timeout(12000) });
+      const j = await r.json();
+      if (!(j.nav > 0)) return;
+      // 처음 연결할 때: 입력한 평가금액 ÷ 기준가로 좌수를 정하고, 이후에는 좌수 × 기준가로 평가금액 계산
+      if (!(s.units > 0)) s.units = (s.value || 0) * 1000 / j.nav;
+      s.nav = j.nav; s.navDate = j.date; s.navChange = j.change; s.fundName = j.name;
+      s.value = Math.round(s.units * j.nav / 1000);
+      s.prevValue = j.change != null ? Math.round(s.units * (j.nav - j.change) / 1000) : s.value;
+      s.valueAt = j.date;
+    } catch (e) {}
+  }));
 }
 function addPenFund() { capturePenDraft(); penDraft.push({ id: uid(), manual: true, name: '', cost: 0, value: 0 }); renderPensionModal(); }
 function addPenRow() { capturePenDraft(); penDraft.push({ id: uid(), name: '', code: '', qty: 0, avgPrice: 0 }); renderPensionModal(); }
@@ -2239,8 +2321,12 @@ async function savePension() {
   pensionData().stocks = rows.map(s => {
     if (s.manual) {
       const prev = old.get(s.id);
-      const valueAt = prev && prev.manual && prev.value === s.value ? (prev.valueAt || today) : today;
-      return { id: s.id || uid(), manual: true, name: s.name || '펀드', cost: s.cost, value: s.value, valueAt };
+      const same = prev && prev.manual && prev.value === s.value;
+      const sameFund = same && prev.fundCode === (s.fundCode || '');
+      const valueAt = same ? (prev.valueAt || today) : today;
+      const keep = sameFund && s.fundCode ? { units: prev.units, nav: prev.nav, navDate: prev.navDate, navChange: prev.navChange, prevValue: prev.prevValue, fundName: prev.fundName } : {};
+      // 평가금액을 고치거나 펀드를 바꾸면 좌수를 다시 계산(다음 기준가 조회 때)
+      return { id: s.id || uid(), manual: true, name: s.name || '펀드', cost: s.cost, value: s.value, valueAt, fundCode: s.fundCode || '', noAuto: !!s.noAuto, ...keep };
     }
     const code = pensionCode(s.code), prev = old.get(s.id);
     const same = prev && prev.code === code;
@@ -2254,6 +2340,7 @@ async function savePension() {
   render();
 }
 async function refreshPensionPrices() {
+  const fundJob = refreshPensionFunds();
   const list = pensionData().stocks.filter(s => s.code);
   await Promise.all(list.map(async s => {
     try {
@@ -2261,6 +2348,7 @@ async function refreshPensionPrices() {
       if (r && r.price) { s.currentPrice = r.price; s.prevClose = r.prev; s.currency = r.currency || s.currency; }
     } catch (e) {}
   }));
+  await fundJob;
   save();
 }
 // 여러 종목 붙여넣기: 한 줄에 "코드 수량 단가 종목명" (콤마·'주'·'원' 섞여도 됨)
@@ -2432,6 +2520,16 @@ function switchTab(tab) {
     el.classList.toggle('active', tabs[i] === tab);
   });
   render();
+  if (tab === 'all') autoRefreshPension();
+}
+// 종합 탭을 누르면 퇴직연금(ETF·펀드) 시세를 자동으로 다시 불러옴 — 3분에 한 번
+let penRefreshedAt = 0, penRefreshing = false;
+async function autoRefreshPension(force) {
+  if (penRefreshing || isRefreshing || !pensionData().stocks.length) return;
+  if (!force && Date.now() - penRefreshedAt < 3 * 60 * 1000) return;
+  penRefreshing = true;
+  try { await refreshPensionPrices(); penRefreshedAt = Date.now(); } finally { penRefreshing = false; }
+  if (mainView === 'stocks' && currentTab === 'all') render();
 }
 
 // ── 메인 뷰 전환 (하단 탭) ─────────────────────────────────────
