@@ -624,6 +624,10 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 .pen-row-cur{font-size:11px;font-weight:600;color:#9AA3B5;margin-top:6px;font-variant-numeric:tabular-nums}
 .pen-add{display:block;width:100%;background:none;border:1px dashed #C7D2E5;color:#7C8AA5;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px}
 .pen-paste-link{background:none;border:none;color:#2563EB;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;padding:0;margin:-8px 0 10px}
+.pen-add-row{display:flex;gap:6px}
+.pen-add-row .pen-add{flex:1;font-size:12px;padding:10px 4px}
+.pen-tag{flex-shrink:0;font-size:10.5px;font-weight:800;color:#7C5CE0;background:#F0EBFF;border-radius:6px;padding:3px 6px}
+.pen-row.manual .pen-row-bot input{text-align:right}
 #pen-paste-box textarea{width:100%;min-height:120px;background:#F7F9FC;border:1px solid #E4E9F2;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;color:#1A1F2E;outline:none;resize:vertical}
 #pen-paste-box .form-hint{margin:4px 0 8px}
 </style>
@@ -668,7 +672,7 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.47</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.48</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -783,11 +787,11 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
     <button class="pen-paste-link" onclick="togglePenPaste()">여러 종목 한꺼번에 붙여넣기</button>
     <div id="pen-paste-box" style="display:none">
       <textarea id="pen-paste" placeholder="491620 10000 10580 RISE 미국테크100데일리고정커버드콜"></textarea>
-      <div class="form-hint">한 줄에 종목코드 · 수량 · 매입단가 · 종목명 순서로 적어 주세요</div>
+      <div class="form-hint">한 줄에 종목코드 · 수량 · 매입단가 · 종목명 순서로 적어 주세요.<br>펀드는 펀드명 · 매입금액 · 평가금액 (코드 없이)</div>
       <button class="btn-ghost" style="width:100%;padding:10px;border:none;border-radius:10px;font-weight:700;margin-bottom:12px;font-family:inherit" onclick="applyPenPaste()">목록에 넣기</button>
     </div>
     <div id="pen-rows"></div>
-    <button class="pen-add" onclick="addPenRow()">＋ 종목 추가</button>
+    <div class="pen-add-row"><button class="pen-add" onclick="addPenRow()">＋ 종목 추가</button><button class="pen-add" onclick="addPenFund()">＋ 펀드 (금액 직접 입력)</button></div>
     <div class="btn-row">
       <button class="btn-ghost" onclick="closePensionModal()">취소</button>
       <button class="btn-primary" onclick="savePension()">저장</button>
@@ -2110,6 +2114,7 @@ function penPrice(s) { return s.currentPrice || s.avgPrice || 0; }
 function pensionTotals() {
   const t = { value: 0, cost: 0, prev: 0, n: 0 };
   pensionData().stocks.forEach(s => {
+    if (s.manual) { t.value += s.value || 0; t.cost += s.cost || 0; t.prev += s.value || 0; t.n++; return; }
     const fx = fxOf(s), q = s.qty || 0;
     t.value += penPrice(s) * q * fx;
     t.cost += (s.avgPrice || 0) * q * fx;
@@ -2146,6 +2151,12 @@ function capturePenDraft() {
   document.querySelectorAll('#pen-rows .pen-row').forEach((row, i) => {
     const d = penDraft[i]; if (!d) return;
     d.name = row.querySelector('.pen-in-name').value.trim();
+    if (d.manual) {
+      const n = v => parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0;
+      d.cost = n(row.querySelector('.pen-in-cost').value);
+      d.value = n(row.querySelector('.pen-in-val').value);
+      return;
+    }
     d.code = row.querySelector('.pen-in-code').value.trim().toUpperCase();
     d.qty = parseFloat(row.querySelector('.pen-in-qty').value.replace(/,/g, '')) || 0;
     d.avgPrice = parseFloat(row.querySelector('.pen-in-avg').value.replace(/,/g, '')) || 0;
@@ -2154,6 +2165,22 @@ function capturePenDraft() {
 function renderPensionModal() {
   const v = x => (x ? String(x) : '');
   document.getElementById('pen-rows').innerHTML = penDraft.map((s, i) => {
+    if (s.manual) {
+      const won = x => (x ? Math.round(x).toLocaleString('ko-KR') : '');
+      const pnl = (s.value || 0) - (s.cost || 0);
+      return `<div class="pen-row manual">
+      <div class="pen-row-top">
+        <span class="pen-tag">펀드</span>
+        <input class="pen-in-name" type="text" placeholder="펀드명" value="${esc(s.name || '')}">
+        <button class="pen-del" onclick="removePenRow(${i})" title="삭제">✕</button>
+      </div>
+      <div class="pen-row-bot">
+        <label>매입금액<input class="pen-in-cost" type="text" inputmode="numeric" value="${won(s.cost)}" placeholder="0" oninput="formatCashInput(this)"></label>
+        <label>평가금액<input class="pen-in-val" type="text" inputmode="numeric" value="${won(s.value)}" placeholder="0" oninput="formatCashInput(this)"></label>
+      </div>
+      <div class="pen-row-cur">${s.cost ? `손익 <span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pnl / s.cost * 100)})</span> · ` : ''}시세 자동 반영 안 됨 — 평가금액을 가끔 고쳐 주세요${s.valueAt ? ` (${s.valueAt} 기준)` : ''}</div>
+    </div>`;
+    }
     const cur = s.currentPrice ? `현재가 ${s.currentPrice.toLocaleString('ko-KR')} · 평가 ${Math.round(s.currentPrice * (s.qty || 0) * fxOf(s)).toLocaleString('ko-KR')}원` : '저장하면 현재가를 불러옵니다';
     return `<div class="pen-row">
       <div class="pen-row-top">
@@ -2169,6 +2196,7 @@ function renderPensionModal() {
     </div>`;
   }).join('');
 }
+function addPenFund() { capturePenDraft(); penDraft.push({ id: uid(), manual: true, name: '', cost: 0, value: 0 }); renderPensionModal(); }
 function addPenRow() { capturePenDraft(); penDraft.push({ id: uid(), name: '', code: '', qty: 0, avgPrice: 0 }); renderPensionModal(); }
 function removePenRow(i) {
   capturePenDraft();
@@ -2178,11 +2206,17 @@ function removePenRow(i) {
 }
 async function savePension() {
   capturePenDraft();
-  const rows = penDraft.filter(s => s.code || s.name);
-  const bad = rows.find(s => !s.code);
+  const rows = penDraft.filter(s => s.code || s.name || (s.manual && (s.cost || s.value)));
+  const bad = rows.find(s => !s.manual && !s.code);
   if (bad) { showToast(`${bad.name} 종목코드를 입력하세요`); return; }
   const old = new Map(pensionData().stocks.map(s => [s.id, s]));
+  const today = new Date().toISOString().slice(0, 10);
   pensionData().stocks = rows.map(s => {
+    if (s.manual) {
+      const prev = old.get(s.id);
+      const valueAt = prev && prev.manual && prev.value === s.value ? (prev.valueAt || today) : today;
+      return { id: s.id || uid(), manual: true, name: s.name || '펀드', cost: s.cost, value: s.value, valueAt };
+    }
     const code = pensionCode(s.code), prev = old.get(s.id);
     const same = prev && prev.code === code;
     return { id: s.id || uid(), name: s.name || code, code, qty: s.qty, avgPrice: s.avgPrice,
@@ -2213,7 +2247,17 @@ function applyPenPaste() {
   txt.split(/\n/).forEach(line => {
     const toks = line.trim().split(/\s+/).filter(Boolean);
     const ci = toks.findIndex(t => /^[0-9][0-9A-Z]{5}(\.K[SQ])?$/i.test(t));
-    if (ci < 0) return;
+    if (ci < 0) {
+      // 종목코드 없이 금액 2개(매입금액·평가금액) → 펀드(직접 입력)
+      const amts = [], words = [];
+      toks.forEach(t => {
+        const n = t.replace(/[,원]/g, '');
+        if (amts.length < 2 && /^\d{4,}$/.test(n)) amts.push(+n);
+        else if (!/^펀드,?$/.test(t)) words.push(t);
+      });
+      if (amts.length === 2 && words.length) added.push({ id: uid(), manual: true, name: words.join(' '), cost: amts[0], value: amts[1] });
+      return;
+    }
     const rest = toks.filter((_, i) => i !== ci);
     const nums = [];
     const words = [];
@@ -2223,8 +2267,8 @@ function applyPenPaste() {
     });
     added.push({ id: uid(), code: toks[ci].toUpperCase(), qty: nums[0] || 0, avgPrice: nums[1] || 0, name: words.join(' ') });
   });
-  if (!added.length) { showToast('종목코드가 있는 줄을 찾지 못했습니다'); return; }
-  penDraft = penDraft.filter(s => s.code || s.name).concat(added);
+  if (!added.length) { showToast('넣을 줄을 찾지 못했습니다 (종목코드 또는 펀드 금액 2개 필요)'); return; }
+  penDraft = penDraft.filter(s => s.code || s.name || (s.manual && (s.cost || s.value))).concat(added);
   document.getElementById('pen-paste').value = '';
   togglePenPaste();
   renderPensionModal();
