@@ -161,7 +161,7 @@ body.ind-light .menu-item:active{background:#F6F8FB}
 .ind-row.compact{padding:7px 0}
 .ind-row:last-child{border-bottom:none}
 .ind-rowmain{flex-shrink:0;width:82px;min-width:0}
-.ind-vals{text-align:right;white-space:nowrap;flex-shrink:0;min-width:96px}
+.ind-vals{text-align:right;white-space:nowrap;flex-shrink:0;width:92px;display:flex;flex-direction:column;align-items:flex-end}  /* 폭 고정: 긴 값은 왼쪽으로 넘쳐 그래프 폭은 모든 행이 같음 */
 .ind-spark{flex:1 1 auto;min-width:40px;height:28px;display:flex;align-items:center;margin:0 8px 0 10px}
 .ind-name{font-size:13.5px;color:#1F2533;font-weight:700;letter-spacing:-0.2px}
 .ind-sub{font-size:11px;color:#9AA3B5;margin-top:1px}
@@ -179,7 +179,7 @@ body.ind-light .menu-item:active{background:#F6F8FB}
 .ind2-r2{display:flex;align-items:center;gap:0;margin-top:5px}
 .ind2-r2 .pill{width:72px;margin-right:20px}
 .ind2-sub{flex-shrink:0;width:112px;text-align:right;font-size:10.5px;color:#9AA3B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ind2-spark{flex:1 1 auto;min-width:32px;height:24px;display:flex;align-items:center}
+.ind2-spark{flex:1 1 auto;min-width:32px;height:24px;display:flex;align-items:center;margin-right:100px}  /* 위 증시·환율 그래프와 같은 끝선 (값 칸 92px + 간격 8px) */
 .ind2-nsub{font-size:10.5px;font-weight:600;color:#9AA3B5;margin-left:6px;letter-spacing:0}
 .ind2-r2 .ind2-sub[style]{text-align:left}
 .pill{display:inline-block;flex-shrink:0;width:58px;text-align:center;font-size:9.5px;font-weight:700;padding:3px 0;border-radius:6px;white-space:nowrap;overflow:hidden}
@@ -703,7 +703,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.53</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.54</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -3092,8 +3092,8 @@ async function renderIndicators(forceRefresh = false, silent = false) {
         <div class="ind-rowmain"><div class="ind-name">${idx.name}</div><div class="ind-sub">${idx.sub}</div></div>
         <div class="ind-spark">${spark}</div>
         <div class="ind-vals">
-          <div class="ind-price">${fmtNum(r.price)}</div>
-          <div class="ind-chg ${cls(chg)}">${chg>=0?'▲':'▼'} ${fmtNum(Math.abs(chg))} (${fmtPct(chgPct)})</div>
+          <div class="ind-price">${fmtNum(r.price, 1)}</div>
+          <div class="ind-chg ${cls(chg)}">${chg>=0?'▲':'▼'} ${fmtNum(Math.abs(chg), 1)} (${fmtPct(chgPct)})</div>
         </div>
       </div>`;
     }).join('');
