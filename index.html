@@ -645,7 +645,7 @@ body.ind-light .total-card .asset-label{font-size:12px;font-weight:700;color:#6B
 body.ind-light .total-card .asset-memo,body.ind-light .total-card .asset-amount{font-size:13px;padding:7px 9px;border-radius:9px}
 body.ind-light .total-card{margin:14px 0 0}  /* 목록 안쪽 여백만큼 넓혀 위 요약 카드와 같은 폭 */
 body.ind-light .total-card .asset-memo{flex:1 1 auto}
-body.ind-light .total-card .asset-amount{flex:0 0 106px;font-weight:700;font-variant-numeric:tabular-nums}
+body.ind-light .total-card .asset-amount{flex:0 0 136px;font-weight:700;font-variant-numeric:tabular-nums}
 body.ind-light .total-card .asset-btn{font-size:12px;padding:7px 10px;border-radius:9px}
 /* 삭제 버튼: 줄 끝 칸을 없애고 '자산N' 글자 오른쪽 위에 작은 ✕ 배지로 (누르면 확인창) */
 body.ind-light .total-card .asset-row{position:relative}
@@ -654,6 +654,10 @@ body.ind-light .total-card .asset-btn.danger::after{content:'';position:absolute
 body.ind-light .total-card .asset-btn.danger:active{background:#FDECEE;color:#D93A4E}
 body.ind-light .total-card .asset-btn-placeholder{display:none}
 body.ind-light .total-card .asset-add-btn{margin-top:8px;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px}
+body.ind-light .total-card .asset-sum-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+body.ind-light .total-card .asset-sum-row .asset-add-btn{margin-top:0;float:none}
+body.ind-light .total-card .asset-sum{font-size:12px;font-weight:700;color:#6B7489;white-space:nowrap}
+body.ind-light .total-card .asset-sum b{font-size:14px;font-weight:800;color:#1A1F2E;margin:0 2px 0 6px;font-variant-numeric:tabular-nums}
 body.ind-light .total-card .pen-block{margin-top:14px}
 body.ind-light .total-card .history-chart,body.ind-light .total-card .allocation-chart{margin-top:10px;padding:13px 14px 12px;background:#F6F8FB;border-top:none;border-radius:12px}
 body.ind-light .total-card .chart-title,body.ind-light .total-card .alloc-title{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px;margin-bottom:6px}
@@ -709,7 +713,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.55</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.56</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -1979,7 +1983,10 @@ function render() {
         <div style="margin-top:10px;padding-top:8px;border-top:1px solid #F0F3F8">
           <div class="asset-rows-wrap">
             ${assetRows}
-            <button class="asset-add-btn" onclick="addAsset()">＋ 추가</button>
+            <div class="asset-sum-row">
+              <button class="asset-add-btn" onclick="addAsset()">＋ 추가</button>
+              <span class="asset-sum">자산 합계 <b>${Math.round(customAssets.reduce((t, a) => t + (a.amount || 0), 0)).toLocaleString('ko-KR')}</b>원</span>
+            </div>
           </div>
           ${renderPensionBlock()}
         </div>
