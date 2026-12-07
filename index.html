@@ -649,15 +649,17 @@ body.ind-light .total-card .asset-amount{flex:0 0 136px;font-weight:700;font-var
 body.ind-light .total-card .asset-btn{font-size:12px;padding:7px 10px;border-radius:9px}
 /* 삭제 버튼: 줄 끝 칸을 없애고 '자산N' 글자 오른쪽 위에 작은 ✕ 배지로 (누르면 확인창) */
 body.ind-light .total-card .asset-row{position:relative}
-body.ind-light .total-card .asset-btn.danger{position:absolute;left:25px;top:-5px;width:15px;min-width:15px;height:15px;padding:0;border-radius:50%;background:#E4E9F2;color:#7C8AA5;font-size:9px;font-weight:800;line-height:15px;text-align:center}
+body.ind-light .total-card .asset-btn.danger{position:absolute;left:25px;top:-5px;width:15px;min-width:15px;height:15px;padding:0;border-radius:50%;background:#E4E9F2;color:#7C8AA5;font-size:13px;font-weight:800;line-height:14px;text-align:center}
 body.ind-light .total-card .asset-btn.danger::after{content:'';position:absolute;inset:-8px}
 body.ind-light .total-card .asset-btn.danger:active{background:#FDECEE;color:#D93A4E}
 body.ind-light .total-card .asset-btn-placeholder{display:none}
 body.ind-light .total-card .asset-add-btn{margin-top:8px;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px}
 body.ind-light .total-card .asset-sum-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 body.ind-light .total-card .asset-sum-row .asset-add-btn{margin-top:0;float:none}
-body.ind-light .total-card .asset-sum{font-size:12px;font-weight:700;color:#6B7489;white-space:nowrap}
-body.ind-light .total-card .asset-sum b{font-size:14px;font-weight:800;color:#1A1F2E;margin:0 2px 0 6px;font-variant-numeric:tabular-nums}
+/* 합계 숫자 끝을 위 금액 칸 숫자 끝과 맞춤: 저장 버튼(42) + 간격(6) + 금액 칸 안쪽 여백(9) + 테두리(1) */
+body.ind-light .total-card .asset-sum{font-size:11.5px;font-weight:700;color:#8A93A8;white-space:nowrap;padding-right:58px;position:relative}
+body.ind-light .total-card .asset-sum b{font-size:12px;font-weight:700;color:#4A5468;margin-left:8px;font-variant-numeric:tabular-nums;position:relative}
+body.ind-light .total-card .asset-sum b::after{content:'원';position:absolute;left:100%;margin-left:2px;font-size:11px;font-weight:600;color:#9AA3B5}
 body.ind-light .total-card .pen-block{margin-top:14px}
 body.ind-light .total-card .history-chart,body.ind-light .total-card .allocation-chart{margin-top:10px;padding:13px 14px 12px;background:#F6F8FB;border-top:none;border-radius:12px}
 body.ind-light .total-card .chart-title,body.ind-light .total-card .alloc-title{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px;margin-bottom:6px}
@@ -713,7 +715,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.56</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.57</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -1971,7 +1973,7 @@ function render() {
         <input class="asset-amount" type="text" inputmode="numeric" id="amount-${i}" value="${(asset.amount||0).toLocaleString('ko-KR')}" placeholder="0" oninput="formatCashInput(this)">
         <button class="asset-btn" onclick="saveAsset(${i})">저장</button>
         ${isDeletable
-          ? `<button class="asset-btn danger" onclick="deleteAsset(${i})" title="삭제">✕</button>`
+          ? `<button class="asset-btn danger" onclick="deleteAsset(${i})" title="삭제">−</button>`
           : `<span class="asset-btn-placeholder"></span>`}
       </div>`;
     }).join('');
@@ -1985,7 +1987,7 @@ function render() {
             ${assetRows}
             <div class="asset-sum-row">
               <button class="asset-add-btn" onclick="addAsset()">＋ 추가</button>
-              <span class="asset-sum">자산 합계 <b>${Math.round(customAssets.reduce((t, a) => t + (a.amount || 0), 0)).toLocaleString('ko-KR')}</b>원</span>
+              <span class="asset-sum">자산 합계(주식 제외)<b>${Math.round(customAssets.reduce((t, a) => t + (a.amount || 0), 0)).toLocaleString('ko-KR')}</b></span>
             </div>
           </div>
           ${renderPensionBlock()}
