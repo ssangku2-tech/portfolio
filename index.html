@@ -643,10 +643,16 @@ body.ind-light .total-card .summary-total{font-size:26px;letter-spacing:-0.7px;m
 body.ind-light .total-card .asset-row{margin-top:7px;gap:6px}
 body.ind-light .total-card .asset-label{font-size:12px;font-weight:700;color:#6B7489;min-width:38px}
 body.ind-light .total-card .asset-memo,body.ind-light .total-card .asset-amount{font-size:13px;padding:7px 9px;border-radius:9px}
-body.ind-light .total-card .asset-memo{flex:1}
-body.ind-light .total-card .asset-amount{flex:1.45;font-weight:700;font-variant-numeric:tabular-nums}
+body.ind-light .total-card{margin:14px 0 0}  /* 목록 안쪽 여백만큼 넓혀 위 요약 카드와 같은 폭 */
+body.ind-light .total-card .asset-memo{flex:1 1 auto}
+body.ind-light .total-card .asset-amount{flex:0 0 106px;font-weight:700;font-variant-numeric:tabular-nums}
 body.ind-light .total-card .asset-btn{font-size:12px;padding:7px 10px;border-radius:9px}
-body.ind-light .total-card .asset-btn.danger{padding:2px;border-radius:0}
+/* 삭제 버튼: 줄 끝 칸을 없애고 '자산N' 글자 오른쪽 위에 작은 ✕ 배지로 (누르면 확인창) */
+body.ind-light .total-card .asset-row{position:relative}
+body.ind-light .total-card .asset-btn.danger{position:absolute;left:25px;top:-5px;width:15px;min-width:15px;height:15px;padding:0;border-radius:50%;background:#E4E9F2;color:#7C8AA5;font-size:9px;font-weight:800;line-height:15px;text-align:center}
+body.ind-light .total-card .asset-btn.danger::after{content:'';position:absolute;inset:-8px}
+body.ind-light .total-card .asset-btn.danger:active{background:#FDECEE;color:#D93A4E}
+body.ind-light .total-card .asset-btn-placeholder{display:none}
 body.ind-light .total-card .asset-add-btn{margin-top:8px;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px}
 body.ind-light .total-card .pen-block{margin-top:14px}
 body.ind-light .total-card .history-chart,body.ind-light .total-card .allocation-chart{margin-top:10px;padding:13px 14px 12px;background:#F6F8FB;border-top:none;border-radius:12px}
@@ -703,7 +709,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.54</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.55</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -1961,13 +1967,13 @@ function render() {
         <input class="asset-amount" type="text" inputmode="numeric" id="amount-${i}" value="${(asset.amount||0).toLocaleString('ko-KR')}" placeholder="0" oninput="formatCashInput(this)">
         <button class="asset-btn" onclick="saveAsset(${i})">저장</button>
         ${isDeletable
-          ? `<button class="asset-btn danger" onclick="deleteAsset(${i})">−</button>`
+          ? `<button class="asset-btn danger" onclick="deleteAsset(${i})" title="삭제">✕</button>`
           : `<span class="asset-btn-placeholder"></span>`}
       </div>`;
     }).join('');
 
     list.innerHTML += `
-      <div class="summary total-card" style="margin-top:14px">
+      <div class="summary total-card">
         <div class="summary-label">총 자산</div>
         <div class="summary-total">${Math.round(grandTotal).toLocaleString('ko-KR')}원</div>
         <div style="margin-top:10px;padding-top:8px;border-top:1px solid #F0F3F8">
