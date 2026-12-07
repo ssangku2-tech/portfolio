@@ -661,6 +661,13 @@ body.ind-light .total-card .asset-sum{font-size:11.5px;font-weight:700;color:#8A
 body.ind-light .total-card .asset-sum b{font-size:12px;font-weight:700;color:#4A5468;margin-left:8px;font-variant-numeric:tabular-nums;position:relative}
 body.ind-light .total-card .asset-sum b::after{content:'원';position:absolute;left:100%;margin-left:2px;font-size:11px;font-weight:600;color:#9AA3B5}
 body.ind-light .total-card .pen-block{margin-top:14px}
+body.ind-light .total-card .pen-block.sh-block{margin-top:8px}
+body.ind-light .total-card .asset-amount.auto{background:#EEF3FB;border-color:#D5E2F5;color:#2563EB}
+.sh-row{display:flex;align-items:center;gap:6px;margin-top:8px}
+.sh-input{flex:1;min-width:0;background:#fff;border:1px solid #E4E9F2;border-radius:9px;padding:7px 10px;font-size:15px;font-weight:800;color:#141A26;font-family:inherit;text-align:right;outline:none;font-variant-numeric:tabular-nums}
+.sh-input:focus{border-color:#FF8A1E}
+.sh-unit{font-size:13px;font-weight:700;color:#3A4254}
+.sh-block .pen-sub{margin-top:6px}
 body.ind-light .total-card .history-chart,body.ind-light .total-card .allocation-chart{margin-top:10px;padding:13px 14px 12px;background:#F6F8FB;border-top:none;border-radius:12px}
 body.ind-light .total-card .chart-title,body.ind-light .total-card .alloc-title{font-size:13px;font-weight:800;color:#1F2533;letter-spacing:-0.2px;margin-bottom:6px}
 body.ind-light .total-card .alloc-title{margin-bottom:10px}
@@ -715,7 +722,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.57</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.58</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -1938,6 +1945,9 @@ function render() {
 
     // ── 종목 목록 아래에 별도 카드 추가: 자산/총자산 ──
 
+    // 자산1 = 미래에셋 + 신한은행 퇴직연금 (신한 금액을 넣어 둔 경우)
+    syncPensionAsset();
+
     // 자산 항목 합계
     const customAssets = data.customAssets || [];
     const customSum = customAssets.reduce((s, a) => s + (a.amount || 0), 0);
@@ -1970,7 +1980,9 @@ function render() {
       return `<div class="asset-row">
         <span class="asset-label">자산${i+1}</span>
         <input class="asset-memo" type="text" id="memo-${i}" value="${(asset.memo||'').replace(/"/g,'&quot;')}" placeholder="메모">
-        <input class="asset-amount" type="text" inputmode="numeric" id="amount-${i}" value="${(asset.amount||0).toLocaleString('ko-KR')}" placeholder="0" oninput="formatCashInput(this)">
+        ${i === 0 && pensionAssetAuto()
+          ? `<input class="asset-amount auto" type="text" id="amount-${i}" value="${(asset.amount||0).toLocaleString('ko-KR')}" readonly title="미래에셋 + 신한은행 퇴직연금 합계 (자동)" onclick="showToast('자산1은 퇴직연금 합계로 자동 계산됩니다 · 신한은행 금액은 아래에서 수정')">`
+          : `<input class="asset-amount" type="text" inputmode="numeric" id="amount-${i}" value="${(asset.amount||0).toLocaleString('ko-KR')}" placeholder="0" oninput="formatCashInput(this)">`}
         <button class="asset-btn" onclick="saveAsset(${i})">저장</button>
         ${isDeletable
           ? `<button class="asset-btn danger" onclick="deleteAsset(${i})" title="삭제">−</button>`
@@ -1991,6 +2003,7 @@ function render() {
             </div>
           </div>
           ${renderPensionBlock()}
+          ${renderShinhanBlock()}
         </div>
         ${renderHistoryChart()}
         ${renderAllocationChart(aggStocks, totalCash)}
@@ -2179,12 +2192,55 @@ function renderPensionBlock() {
     : `<span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pct)})</span><span>오늘 <b class="${cls(day)}">${fmtWon(day)}</b></span><span>${t.n}종목</span>`;
   return `<div class="pen-block">
     <div class="pen-head">
-      <span class="pen-title">${esc(p.name)}<em>총 자산과 별도</em></span>
+      <span class="pen-title">${esc(p.name)}<em>${pensionAssetAuto() ? '자산1에 합산' : '총 자산과 별도'}</em></span>
       <button class="detail-btn" onclick="openPensionModal()">세부 내용</button>
     </div>
     <div class="pen-amt">${Math.round(t.value).toLocaleString('ko-KR')}<small>원</small></div>
     <div class="pen-sub">${sub}</div>
   </div>`;
+}
+
+// ── 신한은행 퇴직연금: 금액만 직접 입력. 금액을 넣어 두면 자산1 = 미래에셋 퇴직연금 평가액 + 신한은행 퇴직연금 (자동)
+//    (금액은 공개 저장소라 코드에 넣지 않고 기기 저장소에만 둔다)
+function shinhanData() {
+  if (!data.shinhanPension) data.shinhanPension = { name: '신한은행 퇴직연금', amount: 0 };
+  return data.shinhanPension;
+}
+function pensionAssetAuto() { return (shinhanData().amount || 0) > 0 && !!(data.customAssets && data.customAssets[0]); }
+function pensionAssetValue() { return Math.round(pensionTotals().value + (shinhanData().amount || 0)); }
+// 자산1 금액을 두 퇴직연금 합계로 맞춤 (바뀌었으면 저장)
+function syncPensionAsset() {
+  if (!pensionAssetAuto()) return false;
+  const v = pensionAssetValue();
+  if (data.customAssets[0].amount === v) return false;
+  data.customAssets[0].amount = v;
+  save();
+  return true;
+}
+function renderShinhanBlock() {
+  const sh = shinhanData();
+  return `<div class="pen-block sh-block">
+    <div class="pen-head">
+      <span class="pen-title">${esc(sh.name)}<em>금액 직접 입력</em></span>
+    </div>
+    <div class="sh-row">
+      <input class="sh-input" type="text" inputmode="numeric" id="shinhan-amt" value="${sh.amount ? sh.amount.toLocaleString('ko-KR') : ''}" placeholder="금액 입력" oninput="formatCashInput(this)">
+      <span class="sh-unit">원</span>
+      <button class="asset-btn" onclick="saveShinhan()">저장</button>
+    </div>
+    <div class="pen-sub"><span>${sh.amount ? `자산1에 미래에셋과 합산 (자동)${sh.updatedAt ? ` · ${sh.updatedAt.slice(5).replace('-', '/')} 입력` : ''}` : '금액을 저장하면 자산1에 미래에셋 퇴직연금과 합산됩니다'}</span></div>
+  </div>`;
+}
+function saveShinhan() {
+  const el = document.getElementById('shinhan-amt');
+  if (!el) return;
+  captureAssetInputs();   // 자산 행에 입력 중인 내용 보존
+  const sh = shinhanData();
+  sh.amount = parseInt(el.value.replace(/[^0-9]/g, ''), 10) || 0;
+  sh.updatedAt = new Date().toISOString().slice(0, 10);
+  save();
+  render();
+  showToast(sh.amount ? '신한은행 퇴직연금 저장 · 자산1에 합산' : '신한은행 퇴직연금 금액을 지웠습니다 (자산1은 직접 입력)');
 }
 
 let penDraft = [];
