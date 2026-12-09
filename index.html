@@ -625,6 +625,7 @@ body.ind-light .ind-summary{border:none;border-radius:12px;padding:10px 12px}
 .pen-row-bot label{flex:1;font-size:11px;font-weight:600;color:#8A93A8;display:flex;flex-direction:column;gap:3px}
 .pen-row-bot input{text-align:right;font-variant-numeric:tabular-nums}
 .pen-row-cur{font-size:11px;font-weight:600;color:#9AA3B5;margin-top:6px;font-variant-numeric:tabular-nums}
+.pen-rate{font-weight:800;margin-left:3px}
 .pen-add{display:block;width:100%;background:none;border:1px dashed #C7D2E5;color:#7C8AA5;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px}
 .pen-paste-link{background:none;border:none;color:#2563EB;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;padding:0;margin:-8px 0 10px}
 .pen-add-row{display:flex;gap:6px}
@@ -722,7 +723,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.58</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.59</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -2298,7 +2299,8 @@ function renderPensionModal() {
       <div class="pen-row-cur">${s.cost ? `손익 <span class="${cls(pnl)}">${fmtWon(pnl)} (${fmtPct(pnl / s.cost * 100)})</span> · ` : ''}${status}</div>
     </div>`;
     }
-    const cur = s.currentPrice ? `현재가 ${s.currentPrice.toLocaleString('ko-KR')} · 평가 ${Math.round(s.currentPrice * (s.qty || 0) * fxOf(s)).toLocaleString('ko-KR')}원` : '저장하면 현재가를 불러옵니다';
+    const rate = s.currentPrice && s.avgPrice ? (s.currentPrice / s.avgPrice - 1) * 100 : null;   // 매입 단가 대비 수익률
+    const cur = s.currentPrice ? `현재가 ${s.currentPrice.toLocaleString('ko-KR')} · 평가 ${Math.round(s.currentPrice * (s.qty || 0) * fxOf(s)).toLocaleString('ko-KR')}원${rate != null ? ` <b class="pen-rate ${cls(rate)}">${fmtPct(rate)}</b>` : ''}` : '저장하면 현재가를 불러옵니다';
     return `<div class="pen-row">
       <div class="pen-row-top">
         <input class="pen-in-name" type="text" placeholder="종목명" value="${esc(s.name || '')}">
