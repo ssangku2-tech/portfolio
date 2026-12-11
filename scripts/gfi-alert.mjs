@@ -18,6 +18,7 @@ const STOCK_NAME = '지에프아이';
 const STOCK_CODE = '493330';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const KST = 9 * 3600 * 1000;
+const SEND_FROM_HOUR = 9, SEND_UNTIL_HOUR = 14;   // 예약 알림을 보내는 시간대 (KST, 9시 이상 14시 미만)
 const HOUR = 3600 * 1000;
 const STATE_FILE = process.env.STATE_FILE || 'state.json';
 const LOOKBACK = Number(process.env.LOOKBACK_HOURS || 72) * HOUR;
@@ -191,6 +192,14 @@ async function main() {
   const today = kstDate(now);
   const state = loadState();
   const scheduled = process.env.SCHEDULED === 'true';
+
+  // GitHub 예약 실행은 13~18시간씩 늦게 도는 일이 있어, 어제 몫이 자정 넘어(KST) 돌면 '새 날 첫 실행'으로 보고
+  // 00시대에 알림을 보내 버렸다(2026-12-11·12). 예약 알림은 아침 시간대(09~13시 KST)에만 보낸다.
+  const hourKst = new Date(now + KST).getUTCHours();
+  if (scheduled && (hourKst < SEND_FROM_HOUR || hourKst >= SEND_UNTIL_HOUR)) {
+    console.log(`예약 알림 시간대(${SEND_FROM_HOUR}~${SEND_UNTIL_HOUR}시 KST)가 아님 — 지금 ${hourKst}시, 건너뜀`);
+    return;
+  }
 
   // 예약 실행을 여러 번 걸어 두었으므로(지연·누락 대비) 오늘 이미 보냈으면 나머지는 종료
   if (scheduled && state.lastScheduledDate === today) {
