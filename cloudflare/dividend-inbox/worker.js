@@ -19,12 +19,24 @@ const isDividendSms = t =>
   /배당|분배/.test(t) && /입금|지급/.test(t) && /\d[\d,]*\s*원/.test(t) &&
   t.length < 1200 && !/시황|유의사항|리포트|NEWS/i.test(t);
 
+const CONTACT = /☎|문의|상담|수신거부|https?:\/\/|www\./i;
+const DIVIDEND_INFO = /배당|분배|입금|지급|\d\s*원/;
+
 function redact(text) {
   return String(text)
     .split(/\r?\n/)
-    // 이름은 지움 (최지윤 고객님 / 이*구님 → 고객님). 은행이 이미 가린 계좌번호는 계좌 구분용으로 남김
-    .map(l => l.replace(/[가-힣*]{2,4}\s*(고객)?님/g, "고객님"))
-    .filter(l => l.trim() && !/☎|문의|상담|수신거부|http/.test(l))
+    // 이름은 지움 (홍길동 고객님 / 이*구님 → 고객님). 낱말 앞에서만, 배당·입금 같은 낱말은 건드리지 않음
+    // (예전에는 '배당금입금 고객님' → '배고객님'처럼 배당 내용까지 지워졌다). 은행이 가린 계좌번호는 계좌 구분용으로 남김
+    .map(l => l.replace(/(^|[^가-힣*])([가-힣*]{2,4})\s*(고객)?님/g,
+      (m, pre, word) => DIVIDEND_INFO.test(word) ? m : `${pre}고객님`))
+    // 상담·문의 안내와 링크: 그것만 있는 줄은 지우고, 배당 내용과 한 줄에 섞여 있으면(줄바꿈 없는 문자)
+    // 링크·전화번호·안내 낱말만 지운다. 예전에는 줄째 지워서 배당 내용이 사라진 문자를 앱이 조용히 버렸다.
+    .map(l => !CONTACT.test(l) ? l
+      : !DIVIDEND_INFO.test(l) ? ''
+      : l.replace(/(https?:\/\/|www\.)\S+/gi, ' ')
+         .replace(/(☎|고객센터|문의|상담|수신거부)[\s:：]*(\(?\d{2,4}\)?[\s.\-]?\d{3,4}[\s.\-]?\d{4}|\d{4}[\s.\-]?\d{4})?/g, ' ')
+         .replace(/\s{2,}/g, ' '))
+    .filter(l => l.trim())
     .join("\n")
     .trim()
     .slice(0, MAX_TEXT);
