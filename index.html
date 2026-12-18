@@ -268,6 +268,9 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .dv-sms-log .ok{color:#1A7F4B}.dv-sms-log .skip{color:#6B7684}.dv-sms-log .fail{color:#C2410C}
 .dv-sms-log .fail{margin:6px 0;padding:8px;border-radius:10px;background:#FFF7ED}
 .dv-sms-assign{display:flex;gap:6px;margin-top:6px}
+.dv-sms-hist{margin-top:10px;font-size:13px}
+.dv-sms-hist summary{cursor:pointer;color:#4E5968;font-weight:700;padding:4px 0}
+.dv-sms-hist-row{padding:6px 0;border-top:1px solid #EEF1F6;line-height:1.5}
 .dv-sms-assign select{flex:1;min-width:0;padding:7px;border-radius:8px;border:1px solid #D5DAE3;font-size:13px;background:#fff}
 .dv-sms-assign input{width:84px;padding:7px;border-radius:8px;border:1px solid #D5DAE3;font-size:13px;text-align:right}
 .dv-sms-assign button{border:none;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:700;background:#3182F6;color:#fff;white-space:nowrap}
@@ -728,7 +731,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.61</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.62</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -4173,9 +4176,24 @@ function smsFindHoldings(block, lines, hs) {
 // 같은 증권사·같은 종목의 배당 문자는 금액·날짜·계좌번호(숫자)와 이름만 바뀐다.
 // 숫자·이름을 뺀 본문을 '문자 형식'으로 삼아, 사용자가 직접 지정한 종목을 기억해 두고 다음부터 자동 입력한다.
 const smsTemplateKey = t => smsNorm(String(t || '').replace(/[가-힣*]{2,4}\s*(고객)?님|고객님|web발신/gi, '')).replace(/\d+/g, '');
-function smsLearnedHolding(block) {
-  const id = (data.dividend.smsHoldingMap || {})[smsTemplateKey(block)];
-  return id ? data.dividend.holdings.find(h => h.id === id) || null : null;
+// 종목명이 없는 형식(카드형 '배당금 입금 안내' 등)은 여러 종목이 같은 형식을 쓰므로, 기억한 종목이라도 바로 넣지 않고 확인한다:
+//  · 그 종목에 이달 같은 금액 기록이 있으면 → 이미 넣은 그 문자 (건너뜀)
+//  · 이달 기록이 없는 종목이 하나뿐이고, 여러 종목을 기억한 형식이면 최근 입금액과 ±25% 안 → 그 종목
+//  · 그 밖에는 자동으로 넣지 않고 보류 (첫 선택만 채워 둠). 예전에는 다른 종목 문자가 SK텔레콤으로 잡혀
+//    '이미 기록 있음'으로 건너뛴 뒤 수신함에서 지워졌다.
+const smsLearnedIds = block => { const v = (data.dividend.smsHoldingMap || {})[smsTemplateKey(block)]; return Array.isArray(v) ? v : v ? [v] : []; };
+function smsLearnedPick(block, ym, amountFor) {
+  const d = data.dividend;
+  const hs = smsLearnedIds(block).map(id => d.holdings.find(h => h.id === id)).filter(Boolean);
+  if (!hs.length) return { holding: null, guess: '' };
+  const recOf = h => d.payouts.find(p => p.holdingId === h.id && p.ym === ym);
+  const same = hs.filter(h => { const r = recOf(h); return r && Math.abs(r.amount - amountFor(h)) <= 1; });
+  if (same.length === 1) return { holding: same[0] };
+  let free = hs.filter(h => !recOf(h));
+  if (hs.length > 1) free = free.filter(h => { const last = dvRecentPays(h).slice(-1)[0];
+    return last && Math.abs(last.amount - amountFor(h)) <= last.amount * 0.25; });
+  if (free.length === 1) return { holding: free[0] };
+  return { holding: null, guess: (free[0] || hs[0]).id };
 }
 
 // 문자 1건 → { amount, ym, holding } | { ignored } | { reason, ... } | null(배당 문자 아님)
@@ -4184,8 +4202,9 @@ function smsLearnedHolding(block) {
 // 읽지 못한 수신함 문자는 이유와 함께 남겨 두어 화면에서 보이게 한다.
 function parseDividendSms(block) {
   const inboxId = block && block.inboxId;
+  const trusted = !!(block && (block.inboxId || block.trusted));   // 수신함 문자·처리 기록에서 다시 처리
   block = typeof block === 'string' ? block : String((block && block.text) || '');
-  if (!inboxId && !isDividendSmsText(block)) return null;
+  if (!trusted && !isDividendSmsText(block)) return null;
   const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const base = { inboxId, text: block };
   if (!lines.length) return { ...base, reason: '문자 내용이 비어 있음 (수신함 저장 때 지워짐)' };
@@ -4219,16 +4238,19 @@ function parseDividendSms(block) {
   if (mapped) hs = hs.filter(h => h.accountId === mapped);
 
   let cands = smsFindHoldings(block, lines, hs);
-  const learned = smsLearnedHolding(block);   // 이 형식의 문자를 예전에 직접 지정한 종목
-  const done = h => { if (gross) amount = Math.round(amount * (1 - dvTaxRate(h) / 100)); return { ...base, amount, ym, holding: h, gross }; };
-  if (!cands.length && learned) return done(learned);
+  const net = h => gross ? Math.round(amount * (1 - dvTaxRate(h) / 100)) : amount;
+  const lp = smsLearnedPick(block, ym, net);   // 이 형식의 문자를 예전에 직접 지정한 종목
+  const learned = lp.holding;
+  const done = (h, viaLearned = false) => ({ ...base, amount: net(h), ym, holding: h, gross, viaLearned });
+  if (!cands.length && learned) return done(learned, true);
   // 못 찾았으면 다른 계좌까지 넓혀 찾은 종목을 '직접 지정'의 첫 선택으로 보여 준다
   const guessOf = list => (list.length === 1 ? list[0].id : '');
-  if (!cands.length) return { ...base, amount, ym, sig, gross, guess: mapped ? guessOf(smsFindHoldings(block, lines, d.holdings)) : '',
-    reason: mapped ? '지정한 계좌에 이 종목이 없음' : '일치하는 종목 없음' };
+  if (!cands.length) return { ...base, amount, ym, sig, gross,
+    guess: lp.guess || (mapped ? guessOf(smsFindHoldings(block, lines, d.holdings)) : ''),
+    reason: lp.guess ? '같은 형식 문자를 여러 종목이 써서 자동으로 고르지 못함' : mapped ? '지정한 계좌에 이 종목이 없음' : '일치하는 종목 없음' };
 
   // 계좌번호가 있는데 아직 어느 계좌인지 지정하지 않았으면 한 번 물어본다 (직접 지정해 둔 형식이면 그 종목으로)
-  if (sig && !mapped) return learned ? done(learned) : { ...base, amount, ym, sig, needAccount: true, reason: '계좌 확인 필요' };
+  if (sig && !mapped) return learned ? done(learned, true) : { ...base, amount, ym, sig, needAccount: true, reason: '계좌 확인 필요' };
 
   if (cands.length > 1) {   // 계좌번호가 없는 문자: 계좌 유형(연금/ISA/일반)·계좌 이름으로 좁힘
     const type = /IRP|퇴직연금|연금저축|연금/.test(block) ? 'pension' : /ISA/i.test(block) ? 'isa' : 'normal';
@@ -4240,8 +4262,8 @@ function parseDividendSms(block) {
       if (byName.length) cands = byName;
     }
   }
-  if (cands.length > 1) return learned ? done(learned)
-    : { ...base, amount, ym, sig, gross, guess: '', reason: '같은 종목이 여러 계좌에 있어 구분 불가' };
+  if (cands.length > 1) return learned ? done(learned, true)
+    : { ...base, amount, ym, sig, gross, guess: lp.guess || '', reason: '같은 종목이 여러 계좌에 있어 구분 불가' };
   return done(cands[0]);
 }
 
@@ -4264,11 +4286,14 @@ function importDividendSms(input, opts = {}) {
   dvLastImport = { blocks, inbox: !!opts.inbox };
   // 같은 문자가 두 번 들어오면(문자 트리거 + 알림 트리거 등) 한 번만 센다: 금액·종목·날짜가 같은 내용 기준
   const seenSms = new Set();
-  const parsed = blocks.map(parseDividendSms).filter(p => p && !p.ignored).filter(p => {
+  const results = [];   // 처리 기록용: { text, result }
+  const all = blocks.map(parseDividendSms);
+  all.forEach(p => { if (p && p.ignored) results.push({ text: p.text, result: '기록 안 함 계좌라 건너뜀' }); });
+  const parsed = all.filter(p => p && !p.ignored).filter(p => {
     const day = ((smsDateText(p.text).match(SMS_FULL_DATE) || []).slice(1).join('-'));   // 입금일까지 같아야 같은 문자
     const k = p.amount ? [p.holding ? p.holding.id : p.sig || '', p.ym, p.amount, day].join('|') : null;
     if (!k) return true;
-    if (seenSms.has(k)) return false;
+    if (seenSms.has(k)) { results.push({ text: p.text, result: '같은 문자가 두 번 와서 한 번만 반영' }); return false; }
     seenSms.add(k); return true;
   });
   // 같은 (종목, 월)이 한 번에 여러 건이면 합산
@@ -4277,8 +4302,13 @@ function importDividendSms(input, opts = {}) {
   parsed.forEach(p => {
     if (!p.holding) { failed.push(p); return; }
     const k = p.holding.id + '|' + p.ym;
-    const e = sums.get(k) || { holding: p.holding, ym: p.ym, amount: 0, gross: false };
-    e.amount += p.amount; e.gross = e.gross || p.gross; sums.set(k, e);
+    // 종목명 없이 '기억한 형식'으로 잡힌 문자가 같은 종목·같은 달에 겹치면 다른 종목 문자일 수 있다 → 합치지 않고 보류
+    if (sums.has(k) && (p.viaLearned || sums.get(k).viaLearned)) {
+      failed.push({ ...p, holding: null, amount: p.amount, guess: p.holding.id, reason: '같은 형식 문자가 이달 여러 건이라 자동으로 고르지 못함' });
+      return;
+    }
+    const e = sums.get(k) || { holding: p.holding, ym: p.ym, amount: 0, gross: false, viaLearned: p.viaLearned, texts: [] };
+    e.amount += p.amount; e.gross = e.gross || p.gross; e.texts.push(p.text); sums.set(k, e);
   });
   const added = [], skipped = [];
   sums.forEach(e => {
@@ -4287,6 +4317,11 @@ function importDividendSms(input, opts = {}) {
     added.push(e);
   });
   if (added.length) save();
+  added.forEach(e => e.texts.forEach(t => results.push({ text: t, result: `입력: ${e.holding.name} · ${ymLabel(e.ym)} · ${fmtPlain(e.amount)}원` })));
+  skipped.forEach(e => e.texts.forEach(t => results.push({ text: t, result: `이미 기록 있어 건너뜀: ${e.holding.name} · ${ymLabel(e.ym)}` })));
+  // 수신함 문자 중 보류된 것은 수신함에 남아 다시 보이므로 기록하지 않는다
+  failed.filter(f => !f.inboxId).forEach(f => results.push({ text: f.text, result: `보류: ${f.reason}` }));
+  addSmsHistory(results);
   dvSmsLog = { added, skipped, failed, none: parsed.length === 0, raw: Array.isArray(input) ? input.map(b => typeof b === 'string' ? b : b.text).join(' / ') : String(input || '') };
   if (added.length) dvPayYm = added.map(e => e.ym).sort().pop();
   else if (skipped.length) dvPayYm = skipped.map(e => e.ym).sort().pop();
@@ -4294,6 +4329,39 @@ function importDividendSms(input, opts = {}) {
   if (!opts.inbox || added.length || failed.some(f => f.needAccount)) dvTab = 'payouts';
   if (mainView === 'dividend') renderDividend();
   if (added.length || !opts.inbox) showToast(added.length ? `입금 기록 ${added.length}건을 채웠습니다` : '새로 채운 기록이 없습니다');
+  // 수신함에 남길 문자: 보류된 것(종목·계좌 확인 필요·읽지 못함). 나머지(입력·건너뜀·중복·기록 안 함)는 지운다
+  return { keepIds: failed.map(f => f.inboxId).filter(Boolean), ignored: all.filter(p => p && p.ignored).length };
+}
+
+// ── 처리한 문자 기록 (이 기기에만, 최근 40건) ──
+// 수신함에서 지운 문자도 무엇으로 처리됐는지 남겨 두고, 잘못 처리됐으면 '다시 처리'로 종목을 직접 지정할 수 있게 한다.
+const SMS_HISTORY_KEY = 'dividend_sms_history_v1';
+let dvSmsHistOpen = false;
+function smsHistory() { try { return JSON.parse(localStorage.getItem(SMS_HISTORY_KEY)) || []; } catch (e) { return []; } }
+function addSmsHistory(results) {
+  if (!results.length) return;
+  const at = Date.now();
+  const list = [...results.map(r => ({ at, text: String(r.text).slice(0, 600), result: r.result })), ...smsHistory()].slice(0, 40);
+  try { localStorage.setItem(SMS_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function reprocessSmsHistory(i) {
+  const h = smsHistory()[i];
+  if (!h) return;
+  importDividendSms([{ text: h.text, trusted: true }]);
+}
+function renderSmsHistory() {
+  const list = smsHistory();
+  if (!list.length) return '';
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(t)}`; };
+  return `<details class="dv-sms-hist"${dvSmsHistOpen ? ' open' : ''} ontoggle="dvSmsHistOpen = this.open">
+    <summary>🗂 최근 처리한 문자 ${list.length}건</summary>
+    ${list.map((h, i) => {
+      const text = String(h.text).replace(/\s+/g, ' ');
+      return `<div class="dv-sms-hist-row"><b>${esc(h.result)}</b> <span class="ind-sub">${when(h.at)}</span>
+        <button class="dv-sms-mini" onclick="reprocessSmsHistory(${i})">다시 처리</button>
+        <div class="ind-sub">${esc(text.slice(0, 120))}${text.length > 120 ? '…' : ''}</div></div>`;
+    }).join('')}
+  </details>`;
 }
 
 // 본문에 날짜가 없으면 받은 날짜를 앞에 붙여 그 달로 기록한다.
@@ -4321,8 +4389,13 @@ async function assignSmsHolding(i) {
   const ex = d.payouts.find(p => p.holdingId === h.id && p.ym === ym);
   if (ex) ex.amount = amount; else d.payouts.push({ id: uid(), holdingId: h.id, ym, amount });
   const key = smsTemplateKey(f.text);
-  if (key.length >= 12) { if (!d.smsHoldingMap) d.smsHoldingMap = {}; d.smsHoldingMap[key] = h.id; }
+  if (key.length >= 12) {
+    if (!d.smsHoldingMap) d.smsHoldingMap = {};
+    const ids = smsLearnedIds(f.text);
+    d.smsHoldingMap[key] = ids.includes(h.id) ? ids : [...ids, h.id];
+  }
   save();
+  addSmsHistory([{ text: f.text, result: `직접 지정해 입력: ${h.name} · ${ymLabel(ym)} · ${fmtPlain(amount)}원` }]);
   dvSmsLog.failed.splice(i, 1);
   dvSmsLog.added.push({ holding: h, ym, amount, gross: false });
   dvPayYm = ym;
@@ -4430,6 +4503,7 @@ function renderSmsImportPanel() {
       <button class="dv-sms-btn ghost" style="margin-top:6px" onclick="closeSmsLog()">확인</button>
     </div>`;
   }
+  html += renderSmsHistory();
   return `<div class="ind-panel"><div class="ind-card">${html}</div></div>`;
 }
 
@@ -4504,18 +4578,12 @@ async function syncDividendInbox(force = false) {
   try {
     inboxLastSync = Date.now();
     const before = data.dividend.payouts.length;
-    const done = [], blocks = [];
-    let ignored = 0;
-    items.forEach(it => {
-      const block = { text: smsWithDate(it.text, it.date), inboxId: it.id };
-      const p = parseDividendSms(block);
-      const pending = p && !p.holding && !p.ignored;       // 종목·계좌 확인 필요·읽지 못함 → 수신함에 남김
-      if (!pending) done.push(it.id);                       // 반영됨·기록 안 함 → 지움
-      if (p && p.ignored) ignored++;
-      blocks.push(block);
-    });
-    if (blocks.length) importDividendSms(blocks, { inbox: true });
-    inboxStatus = { at: Date.now(), ok: true, count: items.length - done.length, added: data.dividend.payouts.length - before, ignored };
+    const blocks = items.map(it => ({ text: smsWithDate(it.text, it.date), inboxId: it.id }));
+    // 지울지는 실제 입력 결과로 정한다 (문자 하나만 보고 정하면, 입력 단계에서 보류로 돌린 문자가 지워질 수 있음)
+    const res = blocks.length ? importDividendSms(blocks, { inbox: true }) : { keepIds: [], ignored: 0 };
+    const keep = new Set(res.keepIds);
+    const done = items.map(it => it.id).filter(id => !keep.has(id));   // 입력·건너뜀·중복·기록 안 함 → 지움
+    inboxStatus = { at: Date.now(), ok: true, count: items.length - done.length, added: data.dividend.payouts.length - before, ignored: res.ignored };
     if (done.length) await inboxFetch(`?ids=${encodeURIComponent(done.join(','))}`, { method: 'DELETE' }).catch(() => {});
   } catch (e) {
     console.warn('문자 처리 실패', e);
