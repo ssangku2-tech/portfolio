@@ -731,7 +731,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.64</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.65</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -4007,7 +4007,9 @@ function renderDivPayouts() {
   const m = ymMonth(dvPayYm);
   const paid = {};
   d.payouts.filter(p => p.ym === dvPayYm).forEach(p => { paid[p.holdingId] = p.amount; });
-  const targets = d.holdings.filter(h => dvMonthsOf(h).includes(m) || paid[h.id] !== undefined);
+  // '기타'(미등록 종목 문자 모음)는 기록이 없는 달에도 항상 맨 아래에 보인다
+  const targets = d.holdings.filter(h => !h.etc && (dvMonthsOf(h).includes(m) || paid[h.id] !== undefined))
+    .concat(d.holdings.filter(h => h.etc));
   const rows = targets.length === 0
     ? `<div class="dv-empty">${ymLabel(dvPayYm)}에 지급 예정인 종목이 없습니다</div>`
     : targets.map(h => {
