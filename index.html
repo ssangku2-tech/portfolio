@@ -221,6 +221,12 @@ body.ind-light .menu-item:active{background:#F6F8FB}
 .ind-news a{color:#2563EB;text-decoration:none}
 .news-item{font-size:12.5px;margin-top:6px}
 .news-item a{color:#1D4FD8;font-weight:400}
+.st-cnt{font-weight:800;margin-left:2px}
+.st-new{font-size:9.5px;font-weight:800;margin-left:3px;background:#E5384E;color:#fff;border-radius:6px;padding:0 4px;vertical-align:1px}
+.feed-new{font-size:9px;font-weight:800;color:#E5384E;margin-right:4px;vertical-align:1px}
+.feed-ment{font-size:9.5px;font-weight:700;color:#9AA3B5;background:#F0F3F8;border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:1px}
+.feed-more{display:block;width:100%;margin-top:7px;padding:5px 0;background:#F7F9FC;border:1px solid #EAEEF2;border-radius:8px;color:#5A6480;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}
+.feed-warn{margin-top:6px;color:#E5884E}
 .ind-placeholder{font-size:11.5px;color:#A5ADBD;line-height:1.5;padding:4px 0}
 /* 그룹별 자동 요약 (추가 API 호출 없이 화면 값만으로 계산) */
 .ind-summary{margin:0 0 9px;padding:8px 10px;border-radius:10px;border:1px solid}
@@ -731,7 +737,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.65</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.66</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -3412,8 +3418,9 @@ function renderIndicatorStocks() {
     } else {
       fetchTrend(s.code).then(trends => renderStockTrend(i, trends));
     }
-    // 뉴스/공시
-    fetchNews(s.code).then(res => renderStockNews(i, res));
+    // 뉴스/공시/블로그 — 국내 종목은 텔레그램 알림과 같은 출처를 직접, 미국 종목은 Worker(자동 번역)
+    if (isUSStock(s)) fetchNews(s.code).then(res => renderStockNews(i, res));
+    else fetchKrFeed(s.code.replace(/\.(KS|KQ)$/, ''), s.name).then(feed => renderStockFeed(i, feed));
   });
 }
 
@@ -3489,6 +3496,129 @@ function renderStockMiniChart(i, closes, s) {
     </div>`;
 }
 
+// ── 국내 종목 소식: 텔레그램 일일 알림(scripts/gfi-alert.mjs)과 같은 출처를 Worker의 ?url= 중계로 직접 조회 ──
+// 공시(네이버 증권) · 뉴스(네이버 종목뉴스 + 네이버 뉴스 검색 + 구글 뉴스) · 블로그(네이버 블로그 검색 + Worker 블로그)
+const FEED_TTL = 10 * 60 * 1000;   // 같은 종목은 10분 동안 다시 불러오지 않음
+const FEED_DAYS = 30;               // 뉴스·블로그는 최근 30일, 공시는 1년
+const feedCache = {};               // code -> { at, p }
+
+async function feedGet(url, ms = 15000) {
+  const r = await fetch(`${MY_WORKER_URL}/?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.text();
+}
+const feedDecode = (s = '') => s
+  .replace(/<[^>]+>/g, '')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'").replace(/&#x27;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').trim();
+const feedNorm = s => s.replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 25);
+// "16시간 전", "2일 전", "2026.11.03." 같은 네이버 검색 표기 → 대략적인 시각
+function feedRelTime(s, now) {
+  let m;
+  if ((m = s.match(/^(\d+)분 전$/))) return { time: now - m[1] * 60e3, approx: false };
+  if ((m = s.match(/^(\d+)시간 전$/))) return { time: now - m[1] * 3600e3, approx: false };
+  if ((m = s.match(/^(\d+)일 전$/))) return { time: now - m[1] * 864e5, approx: true };
+  if ((m = s.match(/^(\d+)주 전$/))) return { time: now - m[1] * 7 * 864e5, approx: true };
+  if ((m = s.match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})\.$/))) return { time: Date.parse(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T12:00:00+09:00`), approx: true };
+  return null;
+}
+// 네이버 통합검색(뉴스·블로그 탭) HTML: 제목은 headline1 글자를 감싼 링크이고, 그 앞에 [출처, 게시 시각]이 온다
+function feedParseNaverSearch(html, now) {
+  const out = [];
+  const re = /<a [^>]*href="([^"]+)"[^>]*>\s*<span [^>]*text-type-headline1[^>]*>([\s\S]*?)<\/span>\s*<\/a>/g;
+  let m, prev = 0;
+  while ((m = re.exec(html))) {
+    const texts = [...html.slice(prev, m.index).matchAll(/>([^<>]+)</g)].map(x => feedDecode(x[1])).filter(Boolean);
+    prev = re.lastIndex;
+    let ti = -1, t = null;
+    for (let k = texts.length - 1; k >= 0; k--) if ((t = feedRelTime(texts[k], now))) { ti = k; break; }
+    if (!t) continue;
+    out.push({ title: feedDecode(m[2]), url: feedDecode(m[1]), time: t.time, approx: t.approx, source: texts[ti - 1] || '' });
+  }
+  return out;
+}
+
+async function feedDisclosures(code, name) {
+  const j = JSON.parse(await feedGet(`https://m.stock.naver.com/api/stock/${code}/disclosure?pageSize=30&page=1`));
+  return j.map(d => ({
+    title: feedDecode(d.title).replace(/^\(주\)\s*/, '').replace(new RegExp('^' + name + '\\s*'), ''),
+    url: `https://m.stock.naver.com/domestic/stock/${code}/notice/${d.disclosureId}`,
+    time: Date.parse(d.datetime + '+09:00'), source: d.author || '',
+  }));
+}
+async function feedStockNews(code) {
+  const j = JSON.parse(await feedGet(`https://m.stock.naver.com/api/news/stock/${code}?pageSize=30&page=1`));
+  const c = s => Date.parse(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:00+09:00`);
+  return j.flatMap(g => g.items || []).map(n => ({
+    title: feedDecode(n.titleFull || n.title),
+    url: `https://n.news.naver.com/mnews/article/${n.officeId}/${n.articleId}`,
+    time: c(n.datetime), source: n.officeName || '',
+  }));
+}
+async function feedNewsSearch(name, now) {
+  const q = encodeURIComponent(`"${name}"`);
+  const pages = await Promise.all([1, 16].map(start =>
+    feedGet(`https://search.naver.com/search.naver?where=news&query=${q}&sort=1&start=${start}`).then(h => feedParseNaverSearch(h, now)).catch(() => [])));
+  return pages.flat();
+}
+async function feedGoogleNews(name) {
+  const xml = await feedGet(`https://news.google.com/rss/search?q=${encodeURIComponent(`"${name}"`)}&hl=ko&gl=KR&ceid=KR:ko`);
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
+    const tag = t => (it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || '';
+    const source = feedDecode(tag('source'));
+    let title = feedDecode(tag('title'));
+    if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
+    return { title, url: feedDecode(tag('link')), time: Date.parse(tag('pubDate')), source };
+  }).filter(n => n.title.includes(name));   // 구글은 비슷한 단어까지 섞여 오므로 제목에 종목명이 있는 것만
+}
+async function feedBlogSearch(name, now) {
+  const h = await feedGet(`https://search.naver.com/search.naver?ssc=tab.blog.all&query=${encodeURIComponent(name)}&nso=so%3Add%2Cp%3Aall`);
+  return feedParseNaverSearch(h, now);
+}
+async function feedWorkerBlogs(name, now) {
+  const r = await fetch(`${MY_WORKER_URL}/?blog=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error(String(r.status));
+  const y = new Date(now + 9 * 3600e3).getUTCFullYear();
+  return ((await r.json()).items || []).map(b => {
+    const m = (b.date || '').match(/(\d{1,2})\/(\d{1,2})/);
+    let t = m ? Date.parse(`${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T12:00:00+09:00`) : NaN;
+    if (t > now + 864e5) t = Date.parse(`${y - 1}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T12:00:00+09:00`);
+    return { title: feedDecode(b.title), url: b.link, time: t, approx: true, source: feedDecode(b.blogger || '') };
+  });
+}
+
+async function loadKrFeed(code, name) {
+  const now = Date.now();
+  const safe = p => p.catch(() => null);
+  const [disc, stockNews, search, google, blogs, wBlogs] = await Promise.all([
+    safe(feedDisclosures(code, name)), safe(feedStockNews(code)), safe(feedNewsSearch(name, now)),
+    safe(feedGoogleNews(name)), safe(feedBlogSearch(name, now)), safe(feedWorkerBlogs(name, now)),
+  ]);
+  const within = days => it => it.time >= now - days * 864e5 && it.time <= now + 3600e3;
+  const byTime = (a, b) => b.time - a.time;
+  // 제목이 같은 기사·글은 하나로 (원문 링크를 주는 네이버 쪽을 앞에 둬서 그쪽이 남게)
+  const uniq = list => { const seen = new Set(); return list.filter(it => { const k = feedNorm(it.title); return k && !seen.has(k) && seen.add(k); }); };
+  const mark = it => ({ ...it, focus: it.title.includes(name) });
+  const failed = [['공시', disc], ['네이버 종목뉴스', stockNews], ['네이버 뉴스검색', search], ['구글뉴스', google], ['블로그', blogs]]
+    .filter(([, v]) => v === null).map(([n]) => n);
+  return {
+    disclosures: (disc || []).filter(within(365)).sort(byTime),
+    news: uniq([...(stockNews || []), ...(search || []), ...(google || [])].filter(within(FEED_DAYS))).sort(byTime).map(mark),
+    // 블로그는 텔레그램 알림처럼 제목에 종목명이 있는 글을 먼저, 시황 모음 등에서 언급만 된 글은 뒤로
+    blogs: uniq([...(blogs || []), ...(wBlogs || [])].filter(within(FEED_DAYS))).map(mark).sort((a, b) => (b.focus - a.focus) || byTime(a, b)),
+    failed, at: now,
+  };
+}
+function fetchKrFeed(code, name) {
+  const c = feedCache[code];
+  if (c && Date.now() - c.at < FEED_TTL) return c.p;
+  const p = loadKrFeed(code, name).catch(() => null);
+  feedCache[code] = { at: Date.now(), p };
+  p.then(r => { if (!r) delete feedCache[code]; });
+  return p;
+}
+
 // 종목 뉴스·공시 가져오기 (Worker 경유)
 async function fetchNews(code) {
   if (!MY_WORKER_URL) return null;
@@ -3514,9 +3644,52 @@ const stockTab = {};       // i -> 'news' | 'blog'
 const stockNewsCache = {}; // i -> 뉴스 결과
 const stockBlogCache = {}; // i -> 블로그 배열
 
+const stockFeedCache = {}; // i -> 국내 종목 소식 { disclosures, news, blogs, failed } (실패면 null)
+const stockMore = {};      // i -> { disc, news, blog } 더보기 펼침 상태
+
 function renderStockNews(i, res) {
   stockNewsCache[i] = res;
   if ((stockTab[i] || 'news') === 'news') renderStockTabContent(i);
+}
+
+function renderStockFeed(i, feed) {
+  stockFeedCache[i] = feed || { disclosures: [], news: [], blogs: [], failed: ['전체'] };
+  const f = stockFeedCache[i];
+  const nb = document.getElementById(`st-news-${i}`);
+  const bb = document.getElementById(`st-blog-${i}`);
+  const cnt = (n, fresh) => ` <span class="st-cnt">${n}</span>${fresh ? `<span class="st-new">+${fresh}</span>` : ''}`;
+  const day = Date.now() - 864e5;
+  const fresh = list => list.filter(it => it.time >= day).length;
+  if (nb) nb.innerHTML = '뉴스·공시' + cnt(f.disclosures.length + f.news.length, fresh(f.disclosures) + fresh(f.news));
+  if (bb) bb.innerHTML = '블로그' + cnt(f.blogs.length, fresh(f.blogs));
+  renderStockTabContent(i);
+}
+
+function toggleStockMore(i, key) {
+  stockMore[i] = stockMore[i] || {};
+  stockMore[i][key] = !stockMore[i][key];
+  renderStockTabContent(i);
+}
+
+// 국내 종목 소식 목록 (공시·뉴스·블로그 공통)
+function feedListHtml(i, key, list, limit, kind) {
+  if (!list.length) return '';
+  const open = (stockMore[i] || {})[key];
+  const day = Date.now() - 864e5;
+  const fmt = (ms, approx) => {
+    const d = new Date(ms + 9 * 3600e3);
+    const md = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    return approx ? md : `${md} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  };
+  const rows = (open ? list : list.slice(0, limit)).map(it => {
+    const badge = it.time >= day ? '<span class="feed-new">NEW</span>' : '';
+    const ment = it.focus === false ? '<span class="feed-ment">언급</span>' : '';
+    const meta = [it.source, isNaN(it.time) ? '' : fmt(it.time, it.approx)].filter(Boolean).map(esc).join(' · ');
+    return `<div class="ind-news ${kind}">• ${badge}<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}${kind === 'disc-item' ? ' <span class="disc-arrow">›</span>' : ''}</a>${ment}<br><span class="ind-sub">${meta}</span></div>`;
+  }).join('');
+  const more = list.length > limit
+    ? `<button class="feed-more" onclick="toggleStockMore(${i},'${key}')">${open ? '접기 ▲' : `더보기 ${list.length - limit}건 ▼`}</button>` : '';
+  return rows + more;
 }
 
 function switchStockTab(i, tab) {
@@ -3527,7 +3700,7 @@ function switchStockTab(i, tab) {
   if (bb) bb.classList.toggle('active', tab === 'blog');
   renderStockTabContent(i);
   // 블로그 첫 진입 시 로드
-  if (tab === 'blog' && stockBlogCache[i] === undefined) {
+  if (tab === 'blog' && stockBlogCache[i] === undefined && !(i in stockFeedCache) && isUSStock((data.indicatorStocks || [])[i] || {})) {
     const s = (data.indicatorStocks || [])[i];
     if (s) {
       stockBlogCache[i] = null;  // 로딩중 표시
@@ -3543,6 +3716,25 @@ function renderStockTabContent(i) {
   const tc = document.getElementById(`ind-tc-${i}`);
   if (!tc) return;
   const tab = stockTab[i] || 'news';
+
+  // 국내 종목: 텔레그램 알림과 같은 출처(공시·네이버/구글 뉴스·네이버 블로그)를 모아 보여줌
+  const st = (data.indicatorStocks || [])[i] || {};
+  if (!isUSStock(st)) {
+    const f = stockFeedCache[i];
+    if (!f) { tc.innerHTML = `<span class="ind-sub">불러오는 중…</span>`; return; }
+    const warn = f.failed.length ? `<div class="ind-sub feed-warn">⚠️ 조회 실패: ${esc(f.failed.join(', '))}</div>` : '';
+    let html = '';
+    if (tab === 'news') {
+      if (f.disclosures.length) html += `<div class="ind-detail-line"><b>📋 공시 ${f.disclosures.length}건</b> <span class="ind-sub">(최근 1년, 탭하면 상세)</span></div>` + feedListHtml(i, 'disc', f.disclosures, 3, 'disc-item');
+      if (f.news.length) html += `<div class="ind-detail-line" style="margin-top:6px"><b>📰 뉴스 ${f.news.length}건</b> <span class="ind-sub">(최근 30일, 최신순)</span></div>` + feedListHtml(i, 'news', f.news, 8, 'news-item');
+      tc.innerHTML = (html || `<span class="ind-sub">최근 뉴스·공시가 없습니다</span>`) + warn;
+    } else {
+      const focus = f.blogs.filter(b => b.focus).length;
+      if (f.blogs.length) html += `<div class="ind-detail-line"><b>✍️ 블로그 ${f.blogs.length}건</b> <span class="ind-sub">(최근 30일 · 종목 글 ${focus}건 먼저, 나머지는 언급)</span></div>` + feedListHtml(i, 'blog', f.blogs, 8, '');
+      tc.innerHTML = (html || `<span class="ind-sub">관련 블로그 글이 없습니다</span>`) + warn;
+    }
+    return;
+  }
 
   if (tab === 'news') {
     const res = stockNewsCache[i];
