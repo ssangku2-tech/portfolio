@@ -13,6 +13,10 @@
 //   SEND_EMPTY      ('true'면 새 소식이 없어도 "없음" 메시지 전송)
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import net from 'node:net';
+
+// 기본 250ms면 러너에서 IPv6→IPv4 전환 중 연결이 시간 초과로 끝나는 일이 있어 넉넉히
+net.setDefaultAutoSelectFamilyAttemptTimeout?.(2000);
 
 const STOCK_NAME = '지에프아이';
 const STOCK_CODE = '493330';
@@ -68,44 +72,44 @@ async function fetchNaverStockNews() {
 // 게시 시각이 "16시간 전", "2일 전", "2026.11.03." 같은 상대·날짜 표기라 대략적인 시각으로 환산한다.
 function parseNaverTime(s, now) {
   let m;
-  if ((m = s.match(/(\d+)분 전/))) return { time: now - m[1] * 60e3, approx: false };
-  if ((m = s.match(/(\d+)시간 전/))) return { time: now - m[1] * HOUR, approx: false };
-  if ((m = s.match(/(\d+)일 전/))) return { time: now - m[1] * 24 * HOUR, approx: true };
-  if ((m = s.match(/(\d+)주 전/))) return { time: now - m[1] * 7 * 24 * HOUR, approx: true };
-  if ((m = s.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\./))) {
+  if ((m = s.match(/^(\d+)분 전$/))) return { time: now - m[1] * 60e3, approx: false };
+  if ((m = s.match(/^(\d+)시간 전$/))) return { time: now - m[1] * HOUR, approx: false };
+  if ((m = s.match(/^(\d+)일 전$/))) return { time: now - m[1] * 24 * HOUR, approx: true };
+  if ((m = s.match(/^(\d+)주 전$/))) return { time: now - m[1] * 7 * 24 * HOUR, approx: true };
+  if ((m = s.match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})\.$/))) {
     return { time: Date.parse(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T12:00:00+09:00`), approx: true };
   }
   return null;
+}
+
+// 예전 AJAX API(s.search.naver.com/p/newssearch)는 2026-12부터 504만 돌려줘서, 일반 검색 결과 화면을 읽는다.
+// 제목은 headline1 글자를 감싼 링크이고, 그 앞에 [언론사, 게시시각]이 온다 (주요 지표 화면과 같은 방식).
+// GitHub 러너에서 직접 막히면 Worker 중계(?url=)로 한 번 더 시도.
+const RELAY = 'https://stock-proxy.ssangku2.workers.dev/?url=';
+async function getNaverSearch(url) {
+  try { return await getText(url, { Referer: 'https://search.naver.com/' }); }
+  catch (e) { console.error(`[네이버 뉴스검색] 직접 조회 실패(${e.message}) — 중계로 재시도`); return getText(RELAY + encodeURIComponent(url)); }
 }
 
 async function fetchNaverNewsSearch() {
   const q = encodeURIComponent(`"${STOCK_NAME}"`);
   const now = Date.now();
   const out = [];
-  for (const start of [1, 11, 21]) {
-    const j = JSON.parse(await getText(
-      `https://s.search.naver.com/p/newssearch/3/api/tab/more?query=${q}&sort=1&start=${start}&ssc=tab.news.all`,
-      { Referer: 'https://search.naver.com/' },
-    ));
-    const html = (j.collection || []).map(c => c.html || '').join('');
-    const re = /<a [^>]*href="([^"]+)"[^>]*data-heatmap-target="\.tit"[^>]*>([\s\S]*?)<\/a>/g;
+  for (const start of [1, 16, 31]) {
+    const html = await getNaverSearch(`https://search.naver.com/search.naver?where=news&query=${q}&sort=1&start=${start}`);
+    const re = /<a [^>]*href="([^"]+)"[^>]*>\s*<span [^>]*text-type-headline1[^>]*>([\s\S]*?)<\/span>\s*<\/a>/g;
     let m, prev = 0, found = 0;
     while ((m = re.exec(html))) {
-      // 제목 앞 구간에 [언론사, 게시시각]이 들어 있다
       const texts = [...html.slice(prev, m.index).matchAll(/>([^<>]+)</g)]
         .map(x => decode(x[1])).filter(t => t && t !== '새 창 열림');
-      prev = m.index;
+      prev = re.lastIndex;
       let ti = -1, t = null;
       for (let i = texts.length - 1; i >= 0; i--) if ((t = parseNaverTime(texts[i], now))) { ti = i; break; }
       if (!t) continue;
       found++;
-      out.push({
-        title: decode(m[2]).replace(/새 창 열림$/, '').trim(),
-        url: decode(m[1]),
-        time: t.time, approx: t.approx,
-        source: texts[ti - 1] || '',
-      });
+      out.push({ title: decode(m[2]).replace(/\s*새 창 열림$/, '').trim(), url: decode(m[1]), time: t.time, approx: t.approx, source: texts[ti - 1] || '' });
     }
+    if (!found && start === 1) throw new Error('검색 결과에서 기사를 찾지 못함 (화면 구조 변경?)');
     // 마지막 기사가 조회 구간보다 오래됐으면 다음 페이지는 안 봄
     if (!found || out[out.length - 1].time < now - LOOKBACK) break;
   }
@@ -121,7 +125,7 @@ async function fetchGoogleNews() {
     let title = decode(tag('title'));
     if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
     return { title, url: decode(tag('link')), time: Date.parse(tag('pubDate')), source };
-  });
+  }).filter(n => n.title.includes(STOCK_NAME));   // 구글은 비슷한 글자열까지 섞여 오므로 제목에 종목명이 있는 것만
 }
 
 async function fetchBlogs() {
@@ -168,12 +172,25 @@ async function sendTelegram(text) {
   }
   if (cur) chunks.push(cur);
   for (const c of chunks) {
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: c, parse_mode: 'HTML', disable_web_page_preview: true }),
-    });
-    if (!res.ok) throw new Error(`텔레그램 전송 실패 ${res.status}: ${await res.text()}`);
+    // 러너→텔레그램 연결이 가끔 시간 초과(ETIMEDOUT)로 끊겨(2026-12-20 09시 실패) 몇 번 다시 시도한다
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text: c, parse_mode: 'HTML', disable_web_page_preview: true }),
+          signal: AbortSignal.timeout(30000),
+        });
+        if (res.ok) break;
+        const body = await res.text();
+        if (res.status < 500 && res.status !== 429) throw Object.assign(new Error(`텔레그램 전송 실패 ${res.status}: ${body}`), { fatal: true });
+        throw new Error(`텔레그램 ${res.status}: ${body}`);
+      } catch (e) {
+        if (e.fatal || attempt >= 4) throw e;
+        console.error(`텔레그램 전송 재시도 ${attempt}/3: ${e.cause?.code || e.message}`);
+        await new Promise(r => setTimeout(r, attempt * 10000));
+      }
+    }
   }
 }
 
