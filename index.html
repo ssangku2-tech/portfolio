@@ -413,6 +413,9 @@ body.ind-light .pos, #view-dividend .pos{color:#E5384E}
 .form-row{display:flex;gap:10px}
 .form-row .form-group{flex:1}
 .form-hint{font-size:11px;color:#5A6380;margin-top:4px}
+.dv-link-tag{font-size:9.5px;font-weight:700;color:#2563EB;background:#EAF1FF;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+.dv-link-hint{color:#2563EB;margin-top:-4px;margin-bottom:8px}
+input.dv-linked{background:#F2F5FA !important;color:#5A6480 !important}
 .btn-row{display:flex;gap:10px;margin-top:20px}
 .btn-primary{flex:1;background:#4D9FFF;color:#fff;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
 .btn-primary:active{background:#3A8AE8}
@@ -737,7 +740,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.67</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.68</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -912,7 +915,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
     <button class="modal-close" onclick="closeDvAccModal()">✕</button>
     <div class="form-group">
       <label>계좌명</label>
-      <input type="text" id="da-name" placeholder="예) 미래에셋 퇴직연금">
+      <input type="text" id="da-name" placeholder="예) 미래에셋 퇴직연금" oninput="guessDaLink()">
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -929,6 +932,16 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
       </div>
     </div>
     <div class="form-hint" id="da-hint">일반계좌: 배당소득세 14% + 지방소득세 1.4% = 15.4%</div>
+    <div class="form-group" style="margin-top:14px">
+      <label>내 주식 연동</label>
+      <select id="da-link" onchange="this.dataset.touched='1'">
+        <option value="">연동 안 함</option>
+        <option value="pension">미래에셋 퇴직연금 (종합 탭)</option>
+        <option value="mirae1">미래에셋1</option>
+        <option value="mirae2">미래에셋2</option>
+      </select>
+    </div>
+    <div class="form-hint">같은 종목(코드나 이름)이 있으면 보유 수량·매입 단가를 내 주식 값으로 자동으로 맞춥니다</div>
     <div class="btn-row" id="dv-acc-btns"></div>
   </div>
 </div>
@@ -963,6 +976,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
         <input type="number" id="ds-avg" placeholder="0" min="0" step="any">
       </div>
     </div>
+    <div class="form-hint dv-link-hint" id="ds-link-hint" style="display:none"></div>
     <div class="form-row">
       <div class="form-group">
         <label>통화</label>
@@ -3932,6 +3946,7 @@ function dvExpectedOf(ym) {
 function renderDividend() {
   const root = document.getElementById('view-dividend');
   if (!root) return;
+  syncDividendFromStocks();   // 연동 계좌 종목의 수량·단가를 내 주식 값으로 맞춤
   const tabs = `<div class="dv-subtabs">
     <button class="dv-subtab ${dvTab==='summary'?'active':''}" onclick="switchDvTab('summary')">요약</button>
     <button class="dv-subtab ${dvTab==='holdings'?'active':''}" onclick="switchDvTab('holdings')">종목</button>
@@ -4122,7 +4137,7 @@ function renderDivHoldings() {
           const net = dvAnnualNet(h);
           return `<div class="dv-row" onclick="openDvStockModal('${h.id}')">
             <div class="dv-row-main">
-              <div class="dv-row-name">${esc(h.name)}</div>
+              <div class="dv-row-name">${esc(h.name)}${dvLinkedSource(h) ? '<span class="dv-link-tag">연동</span>' : ''}</div>
               <div class="dv-row-sub">평가 ${dvShort(mktVal) || 0}원${ret !== null ? ` · <span class="${cls(ret)}">${fmtPct(ret)}</span>` : (h.currentPrice ? '' : ' · <span class="dv-warn">시세 없음</span>')}</div>
             </div>
             <div class="dv-row-side">
@@ -4135,7 +4150,7 @@ function renderDivHoldings() {
       <div class="dv-acc-head">
         <div class="dv-acc-title">
           <span class="dv-acc-name">${esc(acc.name)}</span>
-          <span class="dv-acc-meta">${ACC_TYPE_LABEL[acc.type] || ''} · 세율 ${acc.taxRate || 0}% · ${hs.length}종목</span>
+          <span class="dv-acc-meta">${ACC_TYPE_LABEL[acc.type] || ''} · 세율 ${acc.taxRate || 0}% · ${hs.length}종목${dvAccLink(acc) ? ` · 🔗 ${DV_LINK_LABEL[dvAccLink(acc)]}` : ''}</span>
         </div>
         <div class="dv-acc-sum"><b>연 ${dvShort(sumNet) || 0}원</b><span>평가 ${dvShort(sumVal) || 0}원</span></div>
         <button class="dv-icon-btn plain" onclick="event.stopPropagation();openDvAccModal('${acc.id}')" title="계좌 설정">⚙</button>
@@ -4917,6 +4932,9 @@ function openDvAccModal(id = null) {
   document.getElementById('da-type').value = acc ? acc.type : 'normal';
   document.getElementById('da-tax').value = acc ? acc.taxRate : DIV_TAX_PRESET.normal;
   document.getElementById('da-hint').textContent = ACC_TYPE_HINT[acc ? acc.type : 'normal'];
+  const linkSel = document.getElementById('da-link');
+  linkSel.value = acc ? dvAccLink(acc) : '';
+  delete linkSel.dataset.touched;
   document.getElementById('dv-acc-btns').innerHTML = acc
     ? `<button class="btn-danger" onclick="deleteDvAcc()">삭제</button><button class="btn-primary" onclick="saveDvAcc()">저장</button>`
     : `<button class="btn-ghost" onclick="closeDvAccModal()">취소</button><button class="btn-primary" onclick="saveDvAcc()">추가</button>`;
@@ -4932,13 +4950,15 @@ function saveDvAcc() {
   const name = document.getElementById('da-name').value.trim();
   const type = document.getElementById('da-type').value;
   const taxRate = Math.max(0, Math.min(100, Number(document.getElementById('da-tax').value) || 0));
+  const link = document.getElementById('da-link').value;
   if (!name) { showToast('계좌명을 입력하세요'); return; }
   if (editingDvAcc) {
     const acc = data.dividend.accounts.find(a => a.id === editingDvAcc);
-    if (acc) Object.assign(acc, { name, type, taxRate });
+    if (acc) Object.assign(acc, { name, type, taxRate, link });
   } else {
-    data.dividend.accounts.push({ id: uid(), name, type, taxRate });
+    data.dividend.accounts.push({ id: uid(), name, type, taxRate, link });
   }
+  syncDividendFromStocks();
   save();
   closeDvAccModal();
   renderDividend();
@@ -4961,6 +4981,59 @@ function deleteDvAcc() {
 function closeDvAccModal() { document.getElementById('dv-acc-modal').classList.remove('open'); }
 function closeDvAccModalOutside(e) { if (e.target.id === 'dv-acc-modal') closeDvAccModal(); }
 
+// ── 배당 종목 ← 내 주식 연동 ──
+// 배당 계좌를 내 주식의 미래에셋 퇴직연금(종합 탭)·미래에셋1·미래에셋2와 연결해 두면, 같은 종목(코드, 없으면 이름)의
+// 보유 수량·매입 단가를 내 주식 쪽 값으로 맞춘다. 연결은 계좌 설정에서 고르고, 고른 적 없으면 계좌명으로 짐작한다.
+const DV_LINK_LABEL = { pension: '미래에셋 퇴직연금', mirae1: '미래에셋1', mirae2: '미래에셋2' };
+function dvGuessLink(name) {
+  const n = String(name || '').toUpperCase().replace(/\s/g, '');
+  if (/IRP|퇴직연금/.test(n)) return 'pension';
+  if (/CMA|006/.test(n)) return 'mirae1';
+  if (/\(W\)|종합W/.test(n)) return 'mirae2';
+  return '';
+}
+function dvAccLink(acc) {
+  if (!acc) return '';
+  return typeof acc.link === 'string' ? acc.link : dvGuessLink(acc.name);
+}
+function guessDaLink() {
+  const sel = document.getElementById('da-link');
+  if (sel && !sel.dataset.touched) sel.value = dvGuessLink(document.getElementById('da-name').value);
+}
+function dvLinkStocks(link) {
+  if (link === 'pension') return pensionData().stocks.filter(s => !s.manual);
+  if (link === 'mirae1' || link === 'mirae2') return ((data.accounts || {})[link] || {}).stocks || [];
+  return [];
+}
+const dvKeyCode = c => String(c || '').trim().toUpperCase().replace(/\.(KS|KQ)$/, '');
+const dvKeyName = n => String(n || '').replace(/\s/g, '').toUpperCase();
+function dvLinkedSource(h) {
+  if (!h || h.etc) return null;
+  const link = dvAccLink(data.dividend.accounts.find(a => a.id === h.accountId));
+  if (!link) return null;
+  const list = dvLinkStocks(link);
+  const c = dvKeyCode(h.code);
+  let m = c ? list.filter(s => dvKeyCode(s.code) === c) : [];
+  if (!m.length && h.name) m = list.filter(s => s.name && dvKeyName(s.name) === dvKeyName(h.name));
+  if (!m.length) return null;
+  const qty = m.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+  const cost = m.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(x.avgPrice) || 0), 0);
+  // 같은 종목이 여러 줄이면 가중평균 단가
+  const avgPrice = m.length === 1 ? (Number(m[0].avgPrice) || 0) : (qty ? Math.round(cost / qty * 100) / 100 : 0);
+  return { link, label: DV_LINK_LABEL[link], qty, avgPrice };
+}
+function syncDividendFromStocks() {
+  if (!data.dividend) return false;
+  let changed = false;
+  data.dividend.holdings.forEach(h => {
+    const src = dvLinkedSource(h);
+    if (!src) return;
+    if (h.qty !== src.qty || h.avgPrice !== src.avgPrice) { h.qty = src.qty; h.avgPrice = src.avgPrice; changed = true; }
+  });
+  if (changed) save();
+  return changed;
+}
+
 // ── 배당 종목 모달 ──
 function openDvStockModal(id = null, accountId = null) {
   if (data.dividend.accounts.length === 0) { showToast('배당 계좌를 먼저 추가하세요'); return; }
@@ -4977,6 +5050,11 @@ function openDvStockModal(id = null, accountId = null) {
   document.getElementById('ds-code').value = h ? (h.code || '') : '';
   document.getElementById('ds-qty').value = h ? h.qty : '';
   document.getElementById('ds-avg').value = h ? h.avgPrice : '';
+  const src = h ? dvLinkedSource(h) : null;
+  ['ds-qty', 'ds-avg'].forEach(id => { const el = document.getElementById(id); el.readOnly = !!src; el.classList.toggle('dv-linked', !!src); });
+  const lh = document.getElementById('ds-link-hint');
+  lh.style.display = src ? 'block' : 'none';
+  lh.textContent = src ? `🔗 내 주식 · ${src.label}의 같은 종목과 연동 — 수량·단가는 그쪽에서 바꾸면 자동 반영됩니다` : '';
   document.getElementById('ds-currency').value = h ? h.currency : 'KRW';
   document.getElementById('ds-class').value = h ? h.assetClass : 'stock';
   document.getElementById('ds-dps').value = h ? h.divPerShare : '';
@@ -5321,6 +5399,38 @@ function showLockForStocks() {
   updateDots();
   document.getElementById('lock-screen').classList.remove('hidden');
   initLock();
+}
+
+// ── 휴대폰 뒤로가기: 바로 앱이 꺼지지 않고 한 단계씩 되돌아가게 ──
+// 열린 창(모달)·메뉴 닫기 → 잠금 화면 취소 → 배당 관리·내 주식에서는 메인(주요 지표)으로. 메인에서 누르면 그대로 종료.
+// 브라우저는 사용자가 누르지 않고 만든 기록을 건너뛸 수 있어, 화면을 누를 때마다 '뒤로가기 받이' 기록을 하나 확보해 둔다.
+const MODAL_CLOSERS = {
+  'modal': () => closeModal(), 'pen-modal': () => closePensionModal(), 'watch-modal': () => closeWatchModal(),
+  'ind-modal': () => closeIndModal(), 'dv-acc-modal': () => closeDvAccModal(), 'dv-stock-modal': () => closeDvStockModal(),
+};
+function backStep() {
+  const open = [...document.querySelectorAll('.modal-overlay.open')];
+  if (open.length) {
+    const m = open[open.length - 1];
+    (MODAL_CLOSERS[m.id] || (() => m.classList.remove('open')))();
+    return true;
+  }
+  const menu = document.getElementById('menu-dropdown');
+  if (menu && menu.classList.contains('open')) { menu.classList.remove('open'); return true; }
+  const lock = document.getElementById('lock-screen');
+  if (lock && !lock.classList.contains('hidden') && pendingView) { cancelLock(); return true; }
+  if (mainView !== 'indicators') { switchMainView('indicators'); return true; }
+  return false;
+}
+function ensureBackGuard() {
+  if (!(history.state && history.state.backGuard)) history.pushState({ backGuard: true }, '');
+}
+if (window.history && history.pushState) {
+  document.addEventListener('click', ensureBackGuard, true);
+  window.addEventListener('popstate', () => {
+    if (backStep()) ensureBackGuard();   // 한 단계 되돌렸으면 다음 뒤로가기를 위해 다시 확보
+    else history.back();                 // 메인 화면이면 앱 종료(이전 기록으로)
+  });
 }
 
 // 잠금 화면에서 취소 → 주요 지표로 복귀
