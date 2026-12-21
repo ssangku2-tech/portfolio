@@ -737,7 +737,7 @@ body.ind-light .total-card .alloc-legend{font-size:12px;gap:5px}
 
 <div class="header">
   <div class="header-top">
-    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.66</span>
+    <span class="app-title" id="app-title">주요 지표</span><span class="app-ver">v1.67</span>
     <script>
     // 홈 화면 앱은 시작 주소의 캐시(최대 10분)를 열어서, 업데이트를 받은 뒤에도 다음 실행 때 구버전이
     // 다시 열리고 알림이 반복됐다. 한 번 본 최신 버전을 기억해 두고, 그보다 오래된 화면이 열리면
@@ -3499,7 +3499,7 @@ function renderStockMiniChart(i, closes, s) {
 // ── 국내 종목 소식: 텔레그램 일일 알림(scripts/gfi-alert.mjs)과 같은 출처를 Worker의 ?url= 중계로 직접 조회 ──
 // 공시(네이버 증권) · 뉴스(네이버 종목뉴스 + 네이버 뉴스 검색 + 구글 뉴스) · 블로그(네이버 블로그 검색 + Worker 블로그)
 const FEED_TTL = 10 * 60 * 1000;   // 같은 종목은 10분 동안 다시 불러오지 않음
-const FEED_DAYS = 30;               // 뉴스·블로그는 최근 30일, 공시는 1년
+const FEED_DAYS = 30;               // 뉴스·블로그·공시 모두 최근 30일
 const feedCache = {};               // code -> { at, p }
 
 async function feedGet(url, ms = 15000) {
@@ -3603,7 +3603,7 @@ async function loadKrFeed(code, name) {
   const failed = [['공시', disc], ['네이버 종목뉴스', stockNews], ['네이버 뉴스검색', search], ['구글뉴스', google], ['블로그', blogs]]
     .filter(([, v]) => v === null).map(([n]) => n);
   return {
-    disclosures: (disc || []).filter(within(365)).sort(byTime),
+    disclosures: (disc || []).filter(within(FEED_DAYS)).sort(byTime),
     news: uniq([...(stockNews || []), ...(search || []), ...(google || [])].filter(within(FEED_DAYS))).sort(byTime).map(mark),
     // 블로그는 텔레그램 알림처럼 제목에 종목명이 있는 글을 먼저, 시황 모음 등에서 언급만 된 글은 뒤로
     blogs: uniq([...(blogs || []), ...(wBlogs || [])].filter(within(FEED_DAYS))).map(mark).sort((a, b) => (b.focus - a.focus) || byTime(a, b)),
@@ -3725,7 +3725,7 @@ function renderStockTabContent(i) {
     const warn = f.failed.length ? `<div class="ind-sub feed-warn">⚠️ 조회 실패: ${esc(f.failed.join(', '))}</div>` : '';
     let html = '';
     if (tab === 'news') {
-      if (f.disclosures.length) html += `<div class="ind-detail-line"><b>📋 공시 ${f.disclosures.length}건</b> <span class="ind-sub">(최근 1년, 탭하면 상세)</span></div>` + feedListHtml(i, 'disc', f.disclosures, 3, 'disc-item');
+      if (f.disclosures.length) html += `<div class="ind-detail-line"><b>📋 공시 ${f.disclosures.length}건</b> <span class="ind-sub">(최근 1개월, 탭하면 상세)</span></div>` + feedListHtml(i, 'disc', f.disclosures, 3, 'disc-item');
       if (f.news.length) html += `<div class="ind-detail-line" style="margin-top:6px"><b>📰 뉴스 ${f.news.length}건</b> <span class="ind-sub">(최근 30일, 최신순)</span></div>` + feedListHtml(i, 'news', f.news, 8, 'news-item');
       tc.innerHTML = (html || `<span class="ind-sub">최근 뉴스·공시가 없습니다</span>`) + warn;
     } else {
